@@ -1,5 +1,11 @@
 # @tma.js/sdk-vue
 
+## 4.0.0-rc.3
+
+### Patch Changes
+
+- @tma.js/sdk@4.0.0-rc.3
+
 ## 4.0.0-rc.2
 
 ### Patch Changes
