@@ -1,5 +1,5 @@
 import { InvokeCustomMethodFailedError, type TimeoutError } from './errors.js';
-import { captureSameReq, createRequestId, type RequestOptions, safeRequest } from './request.js';
+import { captureSameRequest, createRequestId, type RequestOptions, safeRequest } from './request.js';
 import { err, ok, type Result, unwrap } from './result.js';
 import type { CustomMethodName, CustomMethodParams } from './types/index.js';
 
@@ -40,7 +40,7 @@ export async function safeInvokeCustomMethod(
     'custom_method_invoked',
     {
       ...options,
-      capture: captureSameReq(requestId),
+      capture: captureSameRequest(requestId),
       params: { method, params, req_id: requestId },
     },
   );

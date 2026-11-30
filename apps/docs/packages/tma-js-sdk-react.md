@@ -137,96 +137,29 @@ itself is used.
 const isVisible = useComputed(backButton.isVisible, () => false);
 ```
 
-### `useLaunchParams`
+## Launch Parameters and Device Data
 
-Returns the application [launch parameters](../platform/launch-parameters.md). It works the same
-way as the `retrieveLaunchParams` function from
-[@tma.js/bridge](./tma-js-bridge/launch-parameters.md), and throws `LaunchParamsRetrieveError` if
-launch parameters are not found.
-
-The value is computed once, on the first render of the component.
+The package provides no hooks for launch parameters and Android device data. Functions like
+`retrieveLaunchParams`, `retrieveRawInitData` and `retrieveAndroidDeviceData` are synchronous, and
+their results don't change while the app is running, so call them directly. To compute the value
+once per component, pass the function to `useState`:
 
 ```tsx
-import { useLaunchParams } from '@tma.js/sdk-react';
+import { useState } from 'react';
+import { retrieveLaunchParams } from '@tma.js/sdk-react';
 
 function Component() {
-  console.log(useLaunchParams());
-  // {
-  //   tgWebAppBotInline: false,
-  //   tgWebAppData: 'user=%7B%22id%22%3A...&auth_date=...&hash=...',
-  //   tgWebAppPlatform: 'tdesktop',
-  //   tgWebAppThemeParams: { bg_color: '#17212b', ... },
-  //   tgWebAppVersion: '8.0',
-  //   ...
-  // }
+  const [launchParams] = useState(retrieveLaunchParams);
+  return <p>Platform: {launchParams.tgWebAppPlatform}</p>;
 }
 ```
+
+::: warning
+These functions read the browser environment. With server rendering, call them only on the
+client, e.g. in `useEffect`.
+:::
 
 ::: tip
 `tgWebAppData` is init data in the raw format. Pass it to your server to authorize the user. To
 work with parsed init data, use the SDK [initData](./tma-js-sdk/features/init-data.md) component.
 :::
-
-### `useRawLaunchParams`
-
-Returns launch parameters in the raw format from any known source. The value is computed once,
-on the first render of the component.
-
-```tsx
-import { useRawLaunchParams } from '@tma.js/sdk-react';
-
-function Component() {
-  console.log(useRawLaunchParams());
-  // 'tgWebAppBotInline=0&tgWebAppData=user%3D...&tgWebAppPlatform=tdesktop&...'
-}
-```
-
-### `useRawInitData`
-
-Returns init data in the raw format, or `undefined` if launch parameters contain no init data. The
-value is computed once, on the first render of the component.
-
-```tsx
-import { useRawInitData } from '@tma.js/sdk-react';
-
-function Component() {
-  console.log(useRawInitData());
-  // 'user=%7B%22id%22%3A...&auth_date=...&hash=...'
-}
-```
-
-### `useAndroidDeviceData`
-
-Returns [Android device data](https://core.telegram.org/bots/webapps#additional-data-in-user-agent)
-from `navigator.userAgent`. All properties of the returned object are optional, and the object is
-empty outside Telegram for Android.
-
-```tsx
-import { useAndroidDeviceData } from '@tma.js/sdk-react';
-
-function Component() {
-  const deviceData = useAndroidDeviceData();
-  // Example complete output:
-  // {
-  //   appVersion: '11.11.0',
-  //   manufacturer: 'Samsung',
-  //   model: 'SM-A155F',
-  //   androidVersion: '14',
-  //   sdkVersion: 34,
-  //   performanceClass: 'AVERAGE',
-  // }
-}
-```
-
-### `useAndroidDeviceDataFrom`
-
-Works the same way as [useAndroidDeviceData](#useandroiddevicedata), but parses the passed user
-agent. The value is recomputed when the user agent changes.
-
-```tsx
-import { useAndroidDeviceDataFrom } from '@tma.js/sdk-react';
-
-function Component({ userAgent }: { userAgent: string }) {
-  const deviceData = useAndroidDeviceDataFrom(userAgent);
-}
-```

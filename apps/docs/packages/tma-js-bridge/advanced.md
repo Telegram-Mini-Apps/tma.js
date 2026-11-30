@@ -132,11 +132,11 @@ When tracking several events, the `capture` function receives an object with the
 If the `capture` function throws, the request is rejected with the thrown error.
 
 For methods accepting the `req_id` parameter, the package provides the `createRequestId` function
-generating a unique identifier, and the `captureSameReq` function creating a `capture` function
+generating a unique identifier, and the `captureSameRequest` function creating a `capture` function
 matching the event with the same `req_id`:
 
 ```ts
-import { captureSameReq, createRequestId, request } from '@tma.js/bridge';
+import { captureSameRequest, createRequestId, request } from '@tma.js/bridge';
 
 const reqId = createRequestId();
 const { data } = await request(
@@ -144,7 +144,7 @@ const { data } = await request(
   'clipboard_text_received',
   {
     params: { req_id: reqId },
-    capture: captureSameReq(reqId),
+    capture: captureSameRequest(reqId),
   },
 );
 ```
@@ -199,7 +199,7 @@ function.
 Here's an example without using this function:
 
 ```ts
-import { captureSameReq, createRequestId, request } from '@tma.js/bridge';
+import { captureSameRequest, createRequestId, request } from '@tma.js/bridge';
 
 const reqId = createRequestId();
 const { result, error } = await request(
@@ -211,7 +211,7 @@ const { result, error } = await request(
       method: 'deleteStorageValues',
       params: { keys: ['a'] },
     },
-    capture: captureSameReq(reqId),
+    capture: captureSameRequest(reqId),
   },
 );
 if (error) {

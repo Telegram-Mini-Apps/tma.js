@@ -18,7 +18,8 @@ const PUBLIC_KEYS = {
 export interface ValidateOptions {
   /**
    * Time in seconds during which init data is considered valid after it was created. Pass `0`
-   * to skip the expiration check.
+   * to skip the expiration check. Other values must be positive finite numbers, otherwise the
+   * function throws `TypeError`.
    * @default 86400 (1 day)
    */
   expiresIn?: number;
@@ -44,22 +45,32 @@ export type ValidateError =
 
 type VerifyError = Exclude<ValidateError, InvalidInitDataError>;
 
+interface Prepared {
+  authDate: Date;
+  dataCheckString: string;
+  expiresIn: number;
+  signature: string;
+}
+
 /**
- * Extracts the signature and data-check-string from init data, and checks its expiration.
+ * Extracts the signature, the auth date and the data-check-string from init data.
  * @param value - init data query.
  * @param param - parameter containing the signature.
  * @param exclude - parameters excluded from the data-check-string.
  * @param options - validation options.
+ * @throws {TypeError} `expiresIn` is not a non-negative finite number.
  */
 function prepare(
   value: string | URLSearchParams,
   param: 'hash' | 'signature',
   exclude: string[],
   { expiresIn = 86400 }: ValidateOptions,
-): Result<
-  SignatureMissingError | AuthDateInvalidError | ExpiredError,
-  { dataCheckString: string; signature: string }
-> {
+): Result<SignatureMissingError | AuthDateInvalidError, Prepared> {
+  // A mistake here, like Number(undefined), must not silently disable the expiration check.
+  if (!Number.isFinite(expiresIn) || expiresIn < 0) {
+    throw new TypeError(`"expiresIn" must be a non-negative finite number, received ${expiresIn}`);
+  }
+
   const query = new URLSearchParams(value);
   const signature = query.get(param);
   if (!signature) {
@@ -71,19 +82,27 @@ function prepare(
     return err(new AuthDateInvalidError(authDateRaw));
   }
 
-  if (expiresIn > 0) {
-    const authDate = new Date(Number(authDateRaw) * 1000);
+  return ok({
+    authDate: new Date(Number(authDateRaw) * 1000),
+    dataCheckString: createDataCheckString([...query].filter(([key]) => !exclude.includes(key))),
+    expiresIn,
+    signature,
+  });
+}
+
+/**
+ * Checks the init data expiration. It must be called only after the signature is verified, so
+ * forged init data is always reported as having an invalid signature.
+ */
+function checkExpiration({ authDate, expiresIn }: Prepared): Result<ExpiredError, void> {
+  if (expiresIn) {
     const expiresAt = new Date(authDate.getTime() + (expiresIn * 1000));
     const now = new Date();
     if (expiresAt < now) {
       return err(new ExpiredError(authDate, expiresAt, now));
     }
   }
-
-  return ok({
-    dataCheckString: createDataCheckString([...query].filter(([key]) => !exclude.includes(key))),
-    signature,
-  });
+  return ok(undefined);
 }
 
 async function verify(
@@ -104,7 +123,7 @@ async function verify(
     hexToBytes(signature),
     new TextEncoder().encode(dataCheckString),
   );
-  return verified ? ok(undefined) : err(new SignatureInvalidError());
+  return verified ? checkExpiration(prepared.data) : err(new SignatureInvalidError());
 }
 
 async function verify3rd(
@@ -139,7 +158,7 @@ async function verify3rd(
     signatureBytes,
     new TextEncoder().encode(`${botId}:WebAppData\n${dataCheckString}`),
   );
-  return verified ? ok(undefined) : err(new SignatureInvalidError());
+  return verified ? checkExpiration(prepared.data) : err(new SignatureInvalidError());
 }
 
 /**
@@ -147,6 +166,7 @@ async function verify3rd(
  * @param value - init data query.
  * @param secret - bot token or a secret key created with `createSecretKey`.
  * @param options - additional options.
+ * @throws {TypeError} `options.expiresIn` is not a non-negative finite number.
  * @returns Parsed init data, or one of the errors:
  * - `SignatureMissingError`: the `hash` parameter is missing;
  * - `AuthDateInvalidError`: the `auth_date` parameter is missing or invalid;
@@ -180,6 +200,7 @@ export async function safeValidate(
  * @param value - init data query.
  * @param secret - bot token or a secret key created with `createSecretKey`.
  * @param options - additional options.
+ * @throws {TypeError} `options.expiresIn` is not a non-negative finite number.
  * @returns Parsed init data.
  * @throws {SignatureMissingError} The `hash` parameter is missing.
  * @throws {AuthDateInvalidError} The `auth_date` parameter is missing or invalid.
@@ -197,6 +218,7 @@ export const validate = /* @__PURE__ */ throwing(safeValidate);
  * @param value - init data query.
  * @param secret - bot token or a secret key created with `createSecretKey`.
  * @param options - additional options.
+ * @throws {TypeError} `options.expiresIn` is not a non-negative finite number.
  */
 export async function isValid(
   value: string | URLSearchParams,
@@ -212,6 +234,7 @@ export async function isValid(
  * @param value - init data query.
  * @param botId - identifier of the bot the init data was issued for.
  * @param options - additional options.
+ * @throws {TypeError} `options.expiresIn` is not a non-negative finite number.
  * @returns Parsed init data, or one of the errors:
  * - `SignatureMissingError`: the `signature` parameter is missing;
  * - `AuthDateInvalidError`: the `auth_date` parameter is missing or invalid;
@@ -237,6 +260,7 @@ export async function safeValidate3rd(
  * @param value - init data query.
  * @param botId - identifier of the bot the init data was issued for.
  * @param options - additional options.
+ * @throws {TypeError} `options.expiresIn` is not a non-negative finite number.
  * @returns Parsed init data.
  * @throws {SignatureMissingError} The `signature` parameter is missing.
  * @throws {AuthDateInvalidError} The `auth_date` parameter is missing or invalid.
@@ -252,6 +276,7 @@ export const validate3rd = /* @__PURE__ */ throwing(safeValidate3rd);
  * @param value - init data query.
  * @param botId - identifier of the bot the init data was issued for.
  * @param options - additional options.
+ * @throws {TypeError} `options.expiresIn` is not a non-negative finite number.
  */
 export async function isValid3rd(
   value: string | URLSearchParams,

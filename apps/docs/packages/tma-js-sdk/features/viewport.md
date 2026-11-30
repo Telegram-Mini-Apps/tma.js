@@ -52,8 +52,8 @@ if (!result.ok) {
 Each `mount` call retrieves the state independently, and the first one to succeed mounts the
 component. Calling `mount` on a mounted component does nothing.
 
-To unmount the component, use the `unmount` method. It also cancels pending mounts, so they don't
-mount the component when they complete.
+To unmount the component, use the `unmount` method. It also cancels pending mounts: their
+requests are aborted, and their promises are rejected with `AbortError`.
 
 ```ts
 viewport.unmount();

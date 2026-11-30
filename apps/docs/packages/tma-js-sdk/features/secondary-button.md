@@ -81,8 +81,8 @@ The component also provides a method for each property:
 | `showLoader()`, `hideLoader()`                | Shows or hides the loading indicator.               |
 | `enableShineEffect()`, `disableShineEffect()` | Enables or disables the shine effect.               |
 | `setText(text)`                               | Sets the button text.                               |
-| `setBgColor(color)`                           | Sets the background color in the `#RRGGBB` format.  |
-| `setTextColor(color)`                         | Sets the text color in the `#RRGGBB` format.        |
+| `setBgColor(color)`                           | Sets the background color, `null` resets it. |
+| `setTextColor(color)`                         | Sets the text color, `null` resets it. |
 | `setIconCustomEmojiId(id)`                    | Sets the custom emoji displayed alongside the text. Since Mini Apps v9.5. |
 | `setPosition(position)`                       | Sets the position relative to the main button.      |
 
@@ -93,6 +93,31 @@ secondaryButton.show();
 ```
 
 If nothing has changed, the methods don't call the Telegram client.
+
+### Validation
+
+The parameters are validated the same way as in the official SDK:
+
+- the text is trimmed and must be at most 64 characters long. It can be empty only if the button
+  has an icon;
+- `iconCustomEmojiId` must be a custom emoji identifier (10-20 digits). Pass `null` or an empty
+  string to remove the icon;
+- colors are accepted in any format supported by [toRGB](uncategorized.md#torgb) and converted to
+  `#RRGGBB`. Pass `null` to reset a color to the default one.
+
+`setParams`, `setText`, `setBgColor`, `setTextColor` and `setIconCustomEmojiId` throw
+`InvalidArgumentsError` or `InvalidColorError` if the value is invalid. Their `safe` versions
+return the error instead:
+
+```ts
+const result = secondaryButton.safeSetText(userInput);
+if (!result.ok) {
+  // result.error is InvalidArgumentsError.
+}
+
+secondaryButton.setBgColor('rgb(255, 0, 0)'); // sets '#ff0000'
+secondaryButton.setBgColor(null); // resets to the default color
+```
 
 All these methods throw:
 

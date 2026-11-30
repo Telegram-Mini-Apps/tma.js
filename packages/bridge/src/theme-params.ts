@@ -10,7 +10,7 @@ import {
   union,
 } from 'valibot';
 
-import type { RGB, ThemeParams } from './types/index.js';
+import type { DefaultColors, RGB, ThemeParams } from './types/index.js';
 
 /**
  * Theme color. Some Telegram clients send colors as numbers, so they are converted to
@@ -42,3 +42,9 @@ export const ThemeParamsJsonSchema: GenericSchema<unknown, ThemeParams> = pipe(
   parseJson(),
   ThemeParamsSchema,
 );
+
+/**
+ * Schema of default colors in the JSON format. They have the same structure as theme parameters,
+ * a color key to a color map.
+ */
+export const DefaultColorsJsonSchema: GenericSchema<unknown, DefaultColors> = ThemeParamsJsonSchema;

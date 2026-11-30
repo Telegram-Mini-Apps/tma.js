@@ -2,7 +2,9 @@ import { matchError } from 'error-kid';
 import { expectTypeOf } from 'vitest';
 
 import type {
+  InvalidBase64UrlError,
   InvalidLaunchParamsError,
+  InvalidStartParamError,
   InvokeCustomMethodFailedError,
   LaunchParamsRetrieveError,
   StartParamTooLongError,
@@ -18,14 +20,32 @@ import {
   safeRetrieveRawInitData,
   safeRetrieveRawLaunchParams,
 } from './launch-params.js';
+import type { MockedMethodCall } from './mockTelegramEnv.js';
 import { postEvent } from './post-event.js';
 import { request, safeRequest } from './request.js';
 import { ok, type Result, throwing } from './result.js';
-import { safeCreateStartParam } from './start-param.js';
+import { safeCreateStartParam, safeDecodeBase64Url, safeDecodeStartParam } from './start-param.js';
 import { supports } from './versions.js';
 
 // The function is never called. The file is checked by the TypeScript compiler only.
 export function checkTypes(): void {
+  // Checking the name narrows the parameters.
+  expectTypeOf((call: MockedMethodCall) => {
+    if (call.name === 'web_app_open_popup') {
+      expectTypeOf(call.params.title).toEqualTypeOf<string>();
+    }
+    if (call.name === 'web_app_ready') {
+      expectTypeOf(call.params).toEqualTypeOf<undefined>();
+    }
+  }).toBeFunction();
+
+  // onAnyEvent listeners receive known events only, so checking the name narrows the payload.
+  onAnyEvent(event => {
+    if (event.name === 'fullscreen_changed') {
+      expectTypeOf(event.payload.is_fullscreen).toEqualTypeOf<boolean>();
+    }
+  });
+
   expectTypeOf(() => {
     postEvent('web_app_ready');
     // @ts-expect-error Method has no parameters.
@@ -108,6 +128,15 @@ export async function checkSafeTypes(): Promise<void> {
   expectTypeOf(safeCreateStartParam)
     .returns
     .toEqualTypeOf<Result<StartParamTooLongError, string>>();
+  expectTypeOf(safeDecodeBase64Url)
+    .returns
+    .toEqualTypeOf<Result<InvalidBase64UrlError, string>>();
+  expectTypeOf(safeDecodeStartParam('a'))
+    .toEqualTypeOf<Result<InvalidStartParamError, string>>();
+  expectTypeOf(safeDecodeStartParam('a', 'json'))
+    .toEqualTypeOf<Result<InvalidStartParamError, unknown>>();
+  expectTypeOf(safeDecodeStartParam('a', Number))
+    .toEqualTypeOf<Result<InvalidStartParamError, number>>();
 
   // throwing keeps the arguments and unwraps the result.
   expectTypeOf(throwing((a: number, b?: string): Result<TimeoutError, boolean> => ok(!!a && !b)))

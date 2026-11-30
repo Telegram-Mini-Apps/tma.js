@@ -174,6 +174,6 @@ export function createRequestId(): string {
  * with the specified request identifier.
  * @param reqId - request identifier.
  */
-export function captureSameReq(reqId: string): (payload: { req_id: string }) => boolean {
+export function captureSameRequest(reqId: string): (payload: { req_id: string }) => boolean {
   return payload => payload.req_id === reqId;
 }

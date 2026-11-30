@@ -84,6 +84,7 @@ export interface Viewport extends StatefulComponent<ViewportState>, MountableCom
    * @param options - additional options.
    * @throws {NotInitializedError} The SDK is not initialized.
    * @throws {TimeoutError} The Telegram client didn't respond in time.
+   * @throws {DOMException} `AbortError` if the component was unmounted before it was mounted.
    */
   mount: (options?: AsyncOptions) => Promise<void>;
   /**
@@ -111,6 +112,7 @@ export interface Viewport extends StatefulComponent<ViewportState>, MountableCom
    * @param options - additional options.
    * @returns `TimeoutError` if the Telegram client didn't respond in time.
    * @throws {NotInitializedError} The SDK is not initialized.
+   * @throws {DOMException} `AbortError` if the component was unmounted before it was mounted.
    */
   safeMount: (options?: AsyncOptions) => Promise<Result<TimeoutError, void>>;
   /**

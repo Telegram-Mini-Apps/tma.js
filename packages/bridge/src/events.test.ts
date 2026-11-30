@@ -56,6 +56,40 @@ describe('onEvent / offEvent', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it('should keep the first subscription when the same listener is added twice', () => {
+    const listener = vi.fn();
+    const stop = onEvent('back_button_pressed', listener);
+    expect(onEvent('back_button_pressed', listener, { once: true })).toBe(stop);
+    emitEvent('back_button_pressed');
+    emitEvent('back_button_pressed');
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('should keep a listener re-added by itself during the event', () => {
+    const second = vi.fn();
+    const first = vi.fn(() => {
+      offEvent('back_button_pressed', first);
+      onEvent('back_button_pressed', second);
+    });
+    onEvent('back_button_pressed', first);
+    emitEvent('back_button_pressed');
+    emitEvent('back_button_pressed');
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).toHaveBeenCalledOnce();
+    expect(typeof w.Telegram.WebView.receiveEvent).toBe('function');
+  });
+
+  it('should not remove a new subscription when the signal of a fired once listener is aborted', () => {
+    const listener = vi.fn();
+    const controller = new AbortController();
+    onEvent('back_button_pressed', listener, { once: true, signal: controller.signal });
+    emitEvent('back_button_pressed');
+    onEvent('back_button_pressed', listener);
+    controller.abort();
+    emitEvent('back_button_pressed');
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
   it('should isolate listener errors', () => {
     const error = vi.fn();
     setLogger({ error, log: vi.fn(), warn: vi.fn() });
@@ -83,6 +117,13 @@ describe('onAnyEvent / offAnyEvent', () => {
     stop();
     emitEvent('back_button_pressed');
     expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('should ignore unknown events', () => {
+    const listener = vi.fn();
+    onAnyEvent(listener);
+    receive('unknown_event', { a: 1 });
+    expect(listener).not.toHaveBeenCalled();
   });
 
   it('should remove the listener via offAnyEvent', () => {

@@ -26,7 +26,7 @@ import type {
 } from './types/index.js';
 import { composeFn, ensureObject, mergeOnAssign, type Restore } from './window-hooks.js';
 
-export interface OnOptions {
+export interface OnEventOptions {
   /**
    * Remove the listener after the first call.
    */
@@ -46,12 +46,85 @@ export type EmitEventArgs<E extends EventName> = [EventPayload<E>] extends [neve
 
 type Listener = (payload: any) => void;
 
+interface Subscription {
+  /**
+   * Removes the listener. Does nothing if the listener was already removed.
+   */
+  off: VoidFunction;
+  once: boolean;
+}
+
 /**
- * Event name to its listeners. The value is a listener-to-once-flag map.
+ * Event name to its listeners.
  */
-const listeners = new Map<string, Map<Listener, boolean>>();
-const anyListeners = new Map<AnyEventListener, boolean>();
+const listeners = new Map<string, Map<Listener, Subscription>>();
+const anyListeners = new Map<AnyEventListener, Subscription>();
 let restoreWindow: Restore | undefined;
+
+/**
+ * Known event names. `onAnyEvent` listeners receive only these events, so their types stay sound.
+ * The `Record` type makes the compiler check the list is complete.
+ */
+const KNOWN_EVENTS: Record<EventName, true> = {
+  accelerometer_changed: true,
+  accelerometer_failed: true,
+  accelerometer_started: true,
+  accelerometer_stopped: true,
+  back_button_pressed: true,
+  biometry_auth_requested: true,
+  biometry_info_received: true,
+  biometry_token_updated: true,
+  clipboard_text_received: true,
+  content_safe_area_changed: true,
+  custom_method_invoked: true,
+  device_orientation_changed: true,
+  device_orientation_failed: true,
+  device_orientation_started: true,
+  device_orientation_stopped: true,
+  device_storage_cleared: true,
+  device_storage_failed: true,
+  device_storage_key_received: true,
+  device_storage_key_saved: true,
+  emoji_status_access_requested: true,
+  emoji_status_failed: true,
+  emoji_status_set: true,
+  file_download_requested: true,
+  fullscreen_changed: true,
+  fullscreen_failed: true,
+  gyroscope_changed: true,
+  gyroscope_failed: true,
+  gyroscope_started: true,
+  gyroscope_stopped: true,
+  home_screen_added: true,
+  home_screen_checked: true,
+  home_screen_failed: true,
+  invoice_closed: true,
+  location_checked: true,
+  location_requested: true,
+  main_button_pressed: true,
+  phone_requested: true,
+  popup_closed: true,
+  prepared_message_failed: true,
+  prepared_message_sent: true,
+  qr_text_received: true,
+  reload_iframe: true,
+  requested_chat_failed: true,
+  requested_chat_sent: true,
+  safe_area_changed: true,
+  scan_qr_popup_closed: true,
+  secondary_button_pressed: true,
+  secure_storage_cleared: true,
+  secure_storage_failed: true,
+  secure_storage_key_received: true,
+  secure_storage_key_restored: true,
+  secure_storage_key_saved: true,
+  set_custom_style: true,
+  settings_button_pressed: true,
+  theme_changed: true,
+  viewport_changed: true,
+  visibility_changed: true,
+  write_access_requested: true,
+};
 
 /**
  * Schema of a message sent by Telegram Web clients via `window.postMessage`.
@@ -105,13 +178,14 @@ function callListener(listener: (value: any) => void, value: unknown): void {
   }
 }
 
-function callListeners<L>(map: Map<L, boolean>, value: unknown): void {
+function callListeners<L>(map: Map<L, Subscription>, value: unknown): void {
   // Copying the entries, so listeners added or removed during the call don't affect it.
-  [...map].forEach(([listener, once]) => {
-    if (map.get(listener) === undefined) {
+  [...map].forEach(([listener, subscription]) => {
+    // The listener was removed or re-added by another listener.
+    if (map.get(listener) !== subscription) {
       return;
     }
-    once && map.delete(listener);
+    subscription.once && subscription.off();
     callListener(listener as (value: unknown) => void, value);
   });
 }
@@ -131,11 +205,8 @@ function receiveEvent(name: string, data?: unknown): void {
   debugLog('Event received:', name, payload);
 
   const eventListeners = listeners.get(name);
-  if (eventListeners) {
-    callListeners(eventListeners, payload);
-    !eventListeners.size && listeners.delete(name);
-  }
-  callListeners(anyListeners, { name, payload });
+  eventListeners && callListeners(eventListeners, payload);
+  Object.hasOwn(KNOWN_EVENTS, name) && callListeners(anyListeners, { name, payload });
   uninstallIfIdle();
 }
 
@@ -187,26 +258,48 @@ function uninstallIfIdle(): void {
   }
 }
 
-function subscribe(add: () => void, remove: () => void, options: OnOptions): VoidFunction {
-  const { signal } = options;
+/**
+ * Adds the listener to the map.
+ * @param map - map to add the listener to.
+ * @param listener - listener to add.
+ * @param options - subscription options.
+ * @param onRemove - function called after the listener is removed from the map.
+ * @returns Function removing the listener.
+ */
+function subscribe<L>(
+  map: Map<L, Subscription>,
+  listener: L,
+  { once = false, signal }: OnEventOptions,
+  onRemove?: VoidFunction,
+): VoidFunction {
+  const existing = map.get(listener);
+  if (existing) {
+    return existing.off;
+  }
   if (signal && signal.aborted) {
     return () => undefined;
   }
-  installIfNeeded();
-  add();
 
-  const off = () => {
-    remove();
-    uninstallIfIdle();
-    signal && signal.removeEventListener('abort', off);
+  const subscription: Subscription = {
+    off() {
+      signal && signal.removeEventListener('abort', subscription.off);
+      if (map.get(listener) === subscription) {
+        map.delete(listener);
+        onRemove && onRemove();
+        uninstallIfIdle();
+      }
+    },
+    once,
   };
-  signal && signal.addEventListener('abort', off);
-  return off;
+  installIfNeeded();
+  map.set(listener, subscription);
+  signal && signal.addEventListener('abort', subscription.off);
+  return subscription.off;
 }
 
 /**
  * Adds a listener of the specified Mini Apps event. Adding the same listener twice has no
- * effect.
+ * effect, the call returns the function removing the existing listener.
  * @param event - event name.
  * @param listener - event listener.
  * @param options - additional options.
@@ -216,17 +309,14 @@ function subscribe(add: () => void, remove: () => void, options: OnOptions): Voi
 export function onEvent<E extends EventName>(
   event: E,
   listener: EventListener<E>,
-  options: OnOptions = {},
+  options: OnEventOptions = {},
 ): VoidFunction {
-  return subscribe(
-    () => {
-      const map = listeners.get(event) || new Map<Listener, boolean>();
-      listeners.set(event, map);
-      map.set(listener as Listener, !!options.once);
-    },
-    () => offEvent(event, listener),
-    options,
-  );
+  const map = listeners.get(event) || new Map<Listener, Subscription>();
+  const off = subscribe(map, listener as Listener, options, () => {
+    !map.size && listeners.get(event) === map && listeners.delete(event);
+  });
+  map.size && listeners.set(event, map);
+  return off;
 }
 
 /**
@@ -235,26 +325,23 @@ export function onEvent<E extends EventName>(
  * @param listener - event listener.
  */
 export function offEvent<E extends EventName>(event: E, listener: EventListener<E>): void {
-  const map = listeners.get(event);
-  if (map) {
-    map.delete(listener as Listener);
-    !map.size && listeners.delete(event);
-  }
-  uninstallIfIdle();
+  listeners.get(event)?.get(listener as Listener)
+    ?.off();
 }
 
 /**
- * Adds a listener of all Mini Apps events. Adding the same listener twice has no effect.
+ * Adds a listener of all known Mini Apps events. Events missing in the `Events` type are not
+ * passed to the listener. Adding the same listener twice has no effect, the call returns the
+ * function removing the existing listener.
  * @param listener - events listener.
  * @param options - additional options.
  * @returns Function removing the listener.
  */
-export function onAnyEvent(listener: AnyEventListener, options: OnOptions = {}): VoidFunction {
-  return subscribe(
-    () => anyListeners.set(listener, !!options.once),
-    () => offAnyEvent(listener),
-    options,
-  );
+export function onAnyEvent(
+  listener: AnyEventListener,
+  options: OnEventOptions = {},
+): VoidFunction {
+  return subscribe(anyListeners, listener, options);
 }
 
 /**
@@ -262,22 +349,20 @@ export function onAnyEvent(listener: AnyEventListener, options: OnOptions = {}):
  * @param listener - events listener.
  */
 export function offAnyEvent(listener: AnyEventListener): void {
-  anyListeners.delete(listener);
-  uninstallIfIdle();
+  anyListeners.get(listener)?.off();
 }
 
 /**
  * Removes all event listeners and stops receiving events from the Telegram client.
  */
 export function offAll(): void {
-  listeners.clear();
-  anyListeners.clear();
-  uninstallIfIdle();
+  [...listeners.values()].forEach(map => [...map.values()].forEach(({ off }) => off()));
+  [...anyListeners.values()].forEach(({ off }) => off());
 }
 
 /**
  * Emits an event as if it was sent by the Telegram client. Use it to imitate the Telegram
- * client, for example, in the `mockTelegramEnv` function `onEvent` option.
+ * client, for example, in the `mockTelegramEnv` function `onMethod` option.
  *
  * The event is delivered the same way a real Telegram client would deliver it, so other
  * libraries (e.g. the official SDK) receive it too.

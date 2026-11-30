@@ -218,15 +218,15 @@ To close the mini app, use the `close` method.
 miniApp.close();
 ```
 
-The method accepts an optional `returnBack` argument. If it is `true`, and the mini app was opened
-from an inline button, the user is returned to the chat the mini app was opened from. This
-behavior is supported since Mini Apps v7.6. Use `close.supports('returnBack')` to check it. Older
-clients ignore the argument.
+The method accepts an optional options object. If its `returnBack` property is `true`, and the
+mini app was opened from an inline button, the user is returned to the chat the mini app was
+opened from. This behavior is supported since Mini Apps v7.6. Use `close.supports('returnBack')`
+to check it. Older clients ignore the option.
 
 ```ts
 miniApp.close.isSupported(); // true if the SDK is initialized
 
 if (miniApp.close.supports('returnBack')) {
-  miniApp.close(true);
+  miniApp.close({ returnBack: true });
 }
 ```

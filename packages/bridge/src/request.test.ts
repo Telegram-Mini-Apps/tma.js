@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { TimeoutError, UnknownEnvError } from './errors.js';
 import { emitEvent } from './events.js';
-import { captureSameReq, createRequestId, request, safeRequest } from './request.js';
+import { captureSameRequest, createRequestId, request, safeRequest } from './request.js';
 
 describe('request', () => {
   it('should call the method and resolve with the event payload', async () => {
@@ -29,7 +29,7 @@ describe('request', () => {
 
   it('should resolve only with the captured event', async () => {
     const promise = request('web_app_read_text_from_clipboard', 'clipboard_text_received', {
-      capture: captureSameReq('b'),
+      capture: captureSameRequest('b'),
       params: { req_id: 'b' },
       postEvent: vi.fn(),
     });

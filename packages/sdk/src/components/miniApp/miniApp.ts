@@ -1,6 +1,6 @@
 import { err, ok, onEvent, type RGB } from '@tma.js/bridge';
 
-import type { AnyColor, ColorKey, MiniApp, MiniAppState } from './types.js';
+import type { AnyColor, ColorKey, MiniApp, MiniAppCloseOptions, MiniAppState } from './types.js';
 import { safeIsColorDark, safeToRGB } from '../../colors.js';
 import { createComponentCore } from '../../component.js';
 import { createCSSVarsBinding, toKebab } from '../../css-vars.js';
@@ -135,7 +135,7 @@ export function createMiniApp(theme: ThemeParamsComponent = defaultThemeParams):
     bottomBarColor: computedPick(state, 'bottomBarColor'),
     bottomBarColorRgb: computed(createRgbGetter('bottomBarColor'), core.subscribe),
     close: withIsSupported(
-      (returnBack?: boolean) => {
+      ({ returnBack }: MiniAppCloseOptions = {}) => {
         getGlobals().postEvent('web_app_close', returnBack ? { return_back: true } : {});
       },
       isInitialized,

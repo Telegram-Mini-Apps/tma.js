@@ -37,7 +37,8 @@ onEvent('viewport_changed', listener);
 ```
 
 Adding the same listener of the same event twice has no effect: the listener is called once per
-event.
+event, the options of the second call are ignored, and the call returns the function removing the
+existing listener.
 
 ### One-Time Listener
 
@@ -75,6 +76,10 @@ If the signal is already aborted, the listener is not added.
 To listen to all events, use the `onAnyEvent` function. The listener receives an object with the
 event `name` and its `payload`, typed depending on the name. It accepts the same options as
 `onEvent`.
+
+The listener receives only events known to the package, the ones from the `Events` type. Other
+events sent by the Telegram client are skipped, so checking `event.name` always narrows the
+payload type correctly.
 
 ```ts
 import { onAnyEvent, offAnyEvent, type AnyEventListener } from '@tma.js/bridge';

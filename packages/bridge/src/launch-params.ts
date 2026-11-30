@@ -11,8 +11,8 @@ import {
 
 import { InvalidLaunchParamsError, LaunchParamsRetrieveError } from './errors.js';
 import { err, ok, type Result, throwing } from './result.js';
-import { ThemeParamsJsonSchema } from './theme-params.js';
-import type { Platform, ThemeParams, Version } from './types/index.js';
+import { DefaultColorsJsonSchema, ThemeParamsJsonSchema } from './theme-params.js';
+import type { DefaultColors, Platform, ThemeParams, Version } from './types/index.js';
 
 const STORAGE_KEY = 'tma.js/launch-params';
 
@@ -31,9 +31,9 @@ export interface LaunchParams {
    */
   tgWebAppData?: string;
   /**
-   * Default theme colors.
+   * Default background and header colors of the mini app.
    */
-  tgWebAppDefaultColors?: ThemeParams;
+  tgWebAppDefaultColors?: DefaultColors;
   /**
    * True if the mini app was launched in fullscreen mode.
    */
@@ -66,7 +66,7 @@ const OptionalBooleanSchema = optional(pipe(string(), transform(value => value =
 const LaunchParamsSchema = object({
   tgWebAppBotInline: OptionalBooleanSchema,
   tgWebAppData: optional(string()),
-  tgWebAppDefaultColors: optional(ThemeParamsJsonSchema),
+  tgWebAppDefaultColors: optional(DefaultColorsJsonSchema),
   tgWebAppFullscreen: OptionalBooleanSchema,
   tgWebAppPlatform: pipe(string(), nonEmpty()),
   tgWebAppShowSettings: OptionalBooleanSchema,

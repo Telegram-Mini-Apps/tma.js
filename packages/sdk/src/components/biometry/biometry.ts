@@ -100,6 +100,7 @@ export interface Biometry extends StatefulComponent<BiometryState>, MountableCom
   /**
    * Throwing version of `safeMount`.
    * @throws {TimeoutError} The Telegram client didn't respond in time.
+   * @throws {DOMException} `AbortError` if the component was unmounted before it was mounted.
    */
   mount: (options?: AsyncOptions) => Promise<void>;
   /**
@@ -128,6 +129,7 @@ export interface Biometry extends StatefulComponent<BiometryState>, MountableCom
    * retrieves the state independently.
    * @param options - additional options.
    * @returns `TimeoutError` if the Telegram client didn't respond in time.
+   * @throws {DOMException} `AbortError` if the component was unmounted before it was mounted.
    */
   safeMount: (options?: AsyncOptions) => Promise<Result<TimeoutError, void>>;
   /**

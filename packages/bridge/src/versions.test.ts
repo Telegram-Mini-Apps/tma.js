@@ -60,16 +60,16 @@ describe('createPostEvent', () => {
       .toSatisfy(e => MethodParameterUnsupportedError.is(e));
   });
 
-  it('should warn in non-strict mode', () => {
+  it('should warn if onUnsupported is "warn"', () => {
     const warn = vi.fn();
     setLogger({ error: vi.fn(), log: vi.fn(), warn });
-    createPostEvent('6.0', 'non-strict')('web_app_request_phone');
+    createPostEvent('6.0', { onUnsupported: 'warn' })('web_app_request_phone');
     expect(warn).toHaveBeenCalledOnce();
   });
 
   it('should call the custom handler', () => {
     const onUnsupported = vi.fn();
-    createPostEvent('9.4', onUnsupported)('web_app_setup_main_button', {
+    createPostEvent('9.4', { onUnsupported })('web_app_setup_main_button', {
       icon_custom_emoji_id: '1',
     });
     expect(onUnsupported).toHaveBeenCalledWith({

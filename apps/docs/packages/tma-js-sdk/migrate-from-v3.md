@@ -119,8 +119,8 @@ In most cases, no options are needed: `init()` retrieves launch parameters itsel
 The `postEvent` option now accepts a throwing `PostEventFn` instead of `PostEventFpFn`.
 
 ::: warning
-By default, the SDK now uses a `postEvent` function created with `createPostEvent` in the strict
-mode. It throws `MethodUnsupportedError` if the Telegram client doesn't support the method, and
+By default, the SDK now uses a `postEvent` function created with `createPostEvent` with default
+options. It throws `MethodUnsupportedError` if the Telegram client doesn't support the method, and
 `MethodParameterUnsupportedError` if it doesn't support some of the passed parameters, like an RGB
 header color before Mini Apps v6.9. Previously, the default function didn't check versions.
 
@@ -132,7 +132,7 @@ import { createPostEvent, init, retrieveLaunchParams } from '@tma.js/sdk';
 const launchParams = retrieveLaunchParams();
 init({
   launchParams,
-  postEvent: createPostEvent(launchParams.tgWebAppVersion, 'non-strict'),
+  postEvent: createPostEvent(launchParams.tgWebAppVersion, { onUnsupported: 'warn' }),
 });
 ```
 
@@ -615,6 +615,10 @@ backButton.offClick(listener);
 - `enableShineEffect`, `disableShineEffect` and `setIconCustomEmojiId` have their own
   `isSupported` method.
 - `iconCustomEmojiId()` returns `string | undefined`. Previously, it returned `''` when not set.
+- New `safeSetParams`, `safeSetText`, `safeSetBgColor`, `safeSetTextColor` and
+  `safeSetIconCustomEmojiId` methods return the validation error instead of throwing it.
+- Colors are accepted in any format supported by `toRGB` and converted to `#RRGGBB`. Pass `null`
+  to reset a color to the default one.
 
 ::: warning
 - Parameters that were not set, like the colors or the custom emoji identifier, are no longer
@@ -623,6 +627,10 @@ backButton.offClick(listener);
   with the default `postEvent`.
 - The default `secondaryButton.bgColor()` is now `miniApp.bottomBarColorRgb()`, then
   `themeParams.secondaryBgColor()`, then `#ffffff`. Previously, it fell back to `#000000`.
+- The parameters are validated like in the official SDK. The setters throw
+  `InvalidArgumentsError` if the trimmed text is longer than 64 characters, or empty while the
+  button has no icon, or if the custom emoji identifier is invalid, and `InvalidColorError` if
+  a color has an unknown format.
 :::
 
 ### Closing Behavior and Swipe Behavior
@@ -647,7 +655,9 @@ backButton.offClick(listener);
 - The bottom bar color with the default `bottom_bar_bg_color` key falls back to the
   `secondary_bg_color` theme color, like in the official SDK.
 - `isDark()` returns `false` if the background color is unknown or invalid.
-- `close(false)` sends empty parameters instead of `{ return_back: false }`.
+- `close` accepts an options object instead of a boolean: `close(true)` → `close({ returnBack: true })`.
+  `close()` and `close({ returnBack: false })` send empty parameters instead of
+  `{ return_back: false }`.
 :::
 
 ### Theme Params
@@ -829,6 +839,9 @@ All `xFp` functions were replaced with `safeX` functions, and every function got
 Other changes:
 
 - `openLink.supports('tryInstantView' | 'tryBrowser')` was added.
+- `openLink`, `openTelegramLink` and `invoice.openUrl` accept only `http:` and `https:` URLs,
+  like the official SDK, and resolve relative URLs against the current location. Other protocols,
+  like `javascript:` or `tg:`, produce `InvalidArgumentsError`.
 - `switchInlineQuery` throws `InvalidEnvError` if the app was not launched in inline mode, and its
   `isSupported` returns `false` in this case. The inline mode is taken from the
   `tgWebAppBotInline` launch parameter.
@@ -892,7 +905,8 @@ Other type changes:
 
 New types: `Computed`, `DeepReadonly`, `IsSupported`, `Supports`, `WithIsSupported`, `WithSupports`,
 `StatefulComponent`, `MountableComponent`, `ButtonComponent`, `BottomButton`,
-`BottomButtonState`, `BottomButtonFeature`, `AnyColor`, `ViewportCSSVarKey`,
+`BottomButtonState`, `BottomButtonFeature`, `BottomButtonParams`, `BottomButtonParamsError`,
+`MiniAppCloseOptions`, `AnyColor`, `ViewportCSSVarKey`,
 `BiometryAuthenticateResult`, `CloudStorageError`, `SecureStorageItem`, `QrScannerOpenOptions`
 and `QrScannerCaptureOptions`.
 

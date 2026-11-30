@@ -44,9 +44,10 @@ Here is the list of functions having a `safe` counterpart and the errors they pr
 | `retrieveRawLaunchParams` | `safeRetrieveRawLaunchParams` | `LaunchParamsRetrieveError`                     |
 | `retrieveRawInitData`     | `safeRetrieveRawInitData`     | `LaunchParamsRetrieveError`                     |
 | `createStartParam`        | `safeCreateStartParam`        | `StartParamTooLongError`                        |
+| `decodeStartParam`        | `safeDecodeStartParam`        | `InvalidStartParamError`                        |
+| `decodeBase64Url`         | `safeDecodeBase64Url`         | `InvalidBase64UrlError`                         |
 
-Functions without expected errors, such as `postEvent` or `decodeStartParam`, have no `safe`
-counterpart.
+Functions without expected errors, such as `postEvent`, have no `safe` counterpart.
 
 ## Errors Always Thrown
 
@@ -134,8 +135,12 @@ try {
 | `InvokeCustomMethodFailedError`   | The custom method returned an error.                                      | `{ error }`                  |
 | `TimeoutError`                    | The operation didn't complete in time.                                    | `{ timeout }`                |
 | `StartParamTooLongError`          | The encoded start parameter is longer than 512 characters.                | `{ length }`                 |
+| `InvalidStartParamError`          | The start parameter can't be decoded or parsed.                           | `{ value }`                  |
+| `InvalidBase64UrlError`           | The value is not a valid base64url string, or it doesn't encode UTF-8.    | `{ value }`                  |
 
-`InvalidLaunchParamsError` also has the `cause` property with the validation error.
+`InvalidLaunchParamsError`, `InvalidStartParamError` and `InvalidBase64UrlError` also have the
+`cause` property with the original error. The `InvalidLaunchParamsError` message doesn't include
+the value, as it contains init data.
 
 ## Result Helpers
 

@@ -34,10 +34,25 @@ describe('openLink', () => {
     });
   });
 
-  it('should return InvalidArgumentsError for invalid URLs', () => {
-    setup();
-    const result = safeOpenLink('/relative');
+  it('should resolve relative URLs against the current location', () => {
+    const calls = setup();
+    openLink('/relative');
+    expect(calls).toHaveBeenCalledWith({
+      name: 'web_app_open_link',
+      params: { url: new URL('/relative', window.location.href).toString() },
+    });
+  });
+
+  it.each([
+    'http://[',
+    'javascript:alert(1)',
+    'tg://resolve?domain=durov',
+    'mailto:a@b.c',
+  ])('should return InvalidArgumentsError for %s', url => {
+    const calls = setup();
+    const result = safeOpenLink(url);
     expect(!result.ok && InvalidArgumentsError.is(result.error)).toBe(true);
+    expect(calls).not.toHaveBeenCalled();
   });
 });
 
@@ -53,16 +68,19 @@ describe('openTelegramLink', () => {
 
   it('should change the location before v6.1', () => {
     setup({ version: '6.0' });
-    vi.stubGlobal('location', { href: '' });
+    vi.stubGlobal('location', { href: 'https://example.com/' });
     openTelegramLink('https://t.me/heyqbnk');
     expect(window.location.href).toBe('https://telegram.me/heyqbnk');
   });
 
-  it('should return InvalidArgumentsError for invalid URLs', () => {
-    setup();
-    const result = safeOpenTelegramLink('/heyqbnk');
-    expect(!result.ok && InvalidArgumentsError.is(result.error)).toBe(true);
-  });
+  it.each(['http://[', 'ftp://t.me/heyqbnk', 'tg://t.me/heyqbnk'])(
+    'should return InvalidArgumentsError for %s',
+    url => {
+      setup();
+      const result = safeOpenTelegramLink(url);
+      expect(!result.ok && InvalidArgumentsError.is(result.error)).toBe(true);
+    },
+  );
 
   it('should return InvalidArgumentsError for non-Telegram links', () => {
     setup();

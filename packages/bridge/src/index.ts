@@ -2,7 +2,9 @@ export { matchError } from 'error-kid';
 
 export { hasWebviewProxy, isIframe, isTMA, isTMAAsync } from './env.js';
 export {
+  InvalidBase64UrlError,
   InvalidLaunchParamsError,
+  InvalidStartParamError,
   InvokeCustomMethodFailedError,
   LaunchParamsRetrieveError,
   MethodParameterUnsupportedError,
@@ -19,7 +21,7 @@ export {
   onAnyEvent,
   onEvent,
   type EmitEventArgs,
-  type OnOptions,
+  type OnEventOptions,
 } from './events.js';
 export {
   invokeCustomMethod,
@@ -46,7 +48,7 @@ export {
 } from './mockTelegramEnv.js';
 export { getTargetOrigin, postEvent, setTargetOrigin, type PostEventFn } from './post-event.js';
 export {
-  captureSameReq,
+  captureSameRequest,
   createRequestId,
   request,
   safeRequest,
@@ -60,13 +62,15 @@ export {
   decodeBase64Url,
   decodeStartParam,
   encodeBase64Url,
-  isSafeToCreateStartParam,
   safeCreateStartParam,
+  safeDecodeBase64Url,
+  safeDecodeStartParam,
 } from './start-param.js';
 export { err, ok, type Result, throwing, unwrap } from './result.js';
 export {
   compareVersions,
   createPostEvent,
+  type CreatePostEventOptions,
   getReleaseVersion,
   supports,
   type MethodNameWithVersionedParams,

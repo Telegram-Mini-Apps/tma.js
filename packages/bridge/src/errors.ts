@@ -54,12 +54,16 @@ export class LaunchParamsRetrieveError extends /* @__PURE__ */ errorClassWithDat
 }
 
 /**
- * Thrown when a value doesn't represent valid launch parameters.
+ * Thrown when a value doesn't represent valid launch parameters. The message doesn't include the
+ * value, as it contains init data, which is a credential, and messages usually end up in logs.
+ * The value is available in `data.value`, the reason is in `cause`.
  */
 export class InvalidLaunchParamsError extends /* @__PURE__ */ errorClassWithData({
   cause: (_value: string, cause?: unknown) => cause,
   data: (value: string) => ({ value }),
-  message: (value: string) => `Invalid launch parameters: ${value}`,
+  message: (_value: string, cause?: unknown) => {
+    return `Invalid launch parameters${cause instanceof Error ? `: ${cause.message}` : ''}`;
+  },
   name: 'InvalidLaunchParamsError',
 }) {
 }
@@ -81,6 +85,28 @@ export class TimeoutError extends /* @__PURE__ */ errorClassWithData({
   data: (timeout: number) => ({ timeout }),
   message: (timeout: number) => `Timeout reached: ${timeout}ms`,
   name: 'TimeoutError',
+}) {
+}
+
+/**
+ * Thrown when a value is not a valid base64url string, or it doesn't encode a UTF-8 string.
+ */
+export class InvalidBase64UrlError extends /* @__PURE__ */ errorClassWithData({
+  cause: (_value: string, cause?: unknown) => cause,
+  data: (value: string) => ({ value }),
+  message: (value: string) => `Invalid base64url string: ${value}`,
+  name: 'InvalidBase64UrlError',
+}) {
+}
+
+/**
+ * Thrown when a start parameter can't be decoded or parsed.
+ */
+export class InvalidStartParamError extends /* @__PURE__ */ errorClassWithData({
+  cause: (_value: string, cause?: unknown) => cause,
+  data: (value: string) => ({ value }),
+  message: (value: string) => `Invalid start parameter: ${value}`,
+  name: 'InvalidStartParamError',
 }) {
 }
 

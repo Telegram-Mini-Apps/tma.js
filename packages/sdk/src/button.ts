@@ -3,7 +3,7 @@ import {
   type MethodParams,
   offEvent,
   onEvent,
-  type OnOptions,
+  type OnEventOptions,
 } from '@tma.js/bridge';
 
 import { type ComponentCore, createComponentCore } from './component.js';
@@ -48,7 +48,7 @@ export interface ButtonComponent<S> extends StatefulComponent<S>, MountableCompo
    *   off();
    * });
    */
-  onClick: (listener: VoidFunction, options?: OnOptions) => VoidFunction;
+  onClick: (listener: VoidFunction, options?: OnEventOptions) => VoidFunction;
 }
 
 export interface CreateButtonOptions<S extends object, M extends MethodName> {
@@ -72,6 +72,13 @@ export interface Button<S extends object> {
    */
   component: ButtonComponent<S>;
   core: ComponentCore<S>;
+  /**
+   * Replaces the button state and sends it to the Telegram client if it changed.
+   * @throws {NotInitializedError} The SDK is not initialized.
+   * @throws {MethodUnsupportedError} The button is unsupported.
+   * @throws {NotMountedError} The button is not mounted.
+   */
+  replaceState: (state: S) => void;
   /**
    * Updates the button state. Undefined values are ignored.
    * @throws {NotInitializedError} The SDK is not initialized.
@@ -108,16 +115,17 @@ export function createButton<S extends object, M extends MethodName>({
   toParams,
 }: CreateButtonOptions<S, M>): Button<S> {
   const core = createComponentCore(name, initialState, ...sources);
-  const setState = (update: Partial<S>) => {
+  const replaceState = (next: S) => {
     const { postEvent } = requireMethod(method);
     core.assertMounted();
-    const current = core.state.get();
-    const next = { ...current, ...removeUndefined(update) };
-    if (shallowEqual(next, current)) {
+    if (shallowEqual(next, core.state.get())) {
       return;
     }
     (postEvent as (method: M, params: MethodParams<M>) => void)(method, toParams(next));
     core.state.set(next);
+  };
+  const setState = (update: Partial<S>) => {
+    replaceState({ ...core.state.get(), ...removeUndefined(update) });
   };
 
   return {
@@ -138,6 +146,7 @@ export function createButton<S extends object, M extends MethodName>({
       },
     },
     core,
+    replaceState,
     setState,
     setter: (key, value) => () => setState({ [key]: value } as unknown as Partial<S>),
   };

@@ -1,8 +1,16 @@
-import type { RGB } from '@tma.js/bridge';
+import { err, ok, type Result, type RGB, throwing } from '@tma.js/bridge';
 
 import { type ButtonComponent, type ButtonClickEvent, createButton, removeUndefined } from './button.js';
-import { isMethodSupported, isParamSupported } from './globals.js';
-import { type WithIsSupported, type WithSupports, withIsSupported } from './is-supported.js';
+import { safeToRGB } from './colors.js';
+import type { AnyColor } from './components/miniApp/types.js';
+import { InvalidArgumentsError, type InvalidColorError } from './errors.js';
+import { isMethodSupported, isParamSupported, requireMethod } from './globals.js';
+import {
+  throwingWithIsSupported,
+  type WithIsSupported,
+  type WithSupports,
+  withIsSupported,
+} from './is-supported.js';
 import { type Computed, computed, computedPick, type SubscribeFn } from './store.js';
 
 export interface BottomButtonState {
@@ -32,6 +40,40 @@ export interface BottomButtonState {
 export type BottomButtonFeature = 'hasShineEffect' | 'iconCustomEmojiId';
 
 /**
+ * Parameters accepted by `setParams`.
+ */
+export type BottomButtonParams<S extends BottomButtonState> =
+  & Partial<Omit<S, 'bgColor' | 'iconCustomEmojiId' | 'textColor'>>
+  & {
+    /**
+     * Background color in any format supported by `toRGB`. Pass `null` to reset it to the
+     * default one.
+     */
+    bgColor?: AnyColor | null;
+    /**
+     * Identifier of the custom emoji displayed alongside the button text. Pass `null` or an empty
+     * string to remove the icon.
+     * @since Mini Apps v9.5
+     */
+    iconCustomEmojiId?: string | null;
+    /**
+     * Text, 0-64 characters after trimming. It can be empty only if the button has an icon.
+     */
+    text?: string;
+    /**
+     * Text color in any format supported by `toRGB`. Pass `null` to reset it to the default one.
+     */
+    textColor?: AnyColor | null;
+  };
+
+/**
+ * Error returned when bottom button parameters are invalid.
+ */
+export type BottomButtonParamsError = InvalidArgumentsError | InvalidColorError;
+
+type SafeColorSetter = (color: AnyColor | null) => Result<InvalidColorError, void>;
+
+/**
  * Base API of buttons displayed at the bottom of the mini app.
  *
  * All the setters throw:
@@ -40,6 +82,9 @@ export type BottomButtonFeature = 'hasShineEffect' | 'iconCustomEmojiId';
  * - `MethodParameterUnsupportedError` if the passed parameter is unsupported. Use
  * `setParams.supports` to check it;
  * - `NotMountedError` if the button is not mounted.
+ *
+ * Setters validating their arguments have `safe` versions returning the validation error
+ * instead of throwing it.
  */
 export interface BottomButton<S extends BottomButtonState> extends ButtonComponent<S> {
   /**
@@ -57,20 +102,80 @@ export interface BottomButton<S extends BottomButtonState> extends ButtonCompone
   isEnabled: Computed<boolean>;
   isLoaderVisible: Computed<boolean>;
   isVisible: Computed<boolean>;
-  setBgColor: (color: RGB) => void;
   /**
+   * Sets the background color.
+   * @param color - color in any format supported by `toRGB`, or `null` to reset it to the
+   * default one.
+   * @returns `InvalidColorError` if the color has an unknown format.
+   */
+  safeSetBgColor: SafeColorSetter;
+  /**
+   * Sets the custom emoji displayed alongside the button text.
+   * @param id - custom emoji identifier, or `null` to remove the icon.
+   * @returns `InvalidArgumentsError` if the identifier is invalid, or the button has no text
+   * and the icon is removed.
    * @since Mini Apps v9.5
    */
-  setIconCustomEmojiId: WithIsSupported<(id: string) => void>;
+  safeSetIconCustomEmojiId: WithIsSupported<
+    (id: string | null) => Result<InvalidArgumentsError, void>
+  >;
   /**
    * Updates several button parameters at once. Undefined values are ignored.
+   * @returns `InvalidArgumentsError` if the text or the custom emoji identifier is invalid, or
+   * `InvalidColorError` if a color has an unknown format.
+   * @example
+   * mainButton.safeSetParams({ text: 'Submit', isVisible: true, bgColor: null });
+   * mainButton.safeSetParams.supports('iconCustomEmojiId'); // true since Mini Apps v9.5
+   */
+  safeSetParams: WithSupports<
+    (params: BottomButtonParams<S>) => Result<BottomButtonParamsError, void>,
+    BottomButtonFeature
+  >;
+  /**
+   * Sets the button text.
+   * @param text - text, 0-64 characters after trimming. It can be empty only if the button has
+   * an icon.
+   * @returns `InvalidArgumentsError` if the text is invalid.
+   */
+  safeSetText: (text: string) => Result<InvalidArgumentsError, void>;
+  /**
+   * Sets the text color.
+   * @param color - color in any format supported by `toRGB`, or `null` to reset it to the
+   * default one.
+   * @returns `InvalidColorError` if the color has an unknown format.
+   */
+  safeSetTextColor: SafeColorSetter;
+  /**
+   * Throwing version of `safeSetBgColor`.
+   * @throws {InvalidColorError} The color has an unknown format.
+   */
+  setBgColor: (color: AnyColor | null) => void;
+  /**
+   * Throwing version of `safeSetIconCustomEmojiId`.
+   * @throws {InvalidArgumentsError} The identifier is invalid, or the button has no text and the
+   * icon is removed.
+   * @since Mini Apps v9.5
+   */
+  setIconCustomEmojiId: WithIsSupported<(id: string | null) => void>;
+  /**
+   * Throwing version of `safeSetParams`.
+   * @throws {InvalidArgumentsError} The text or the custom emoji identifier is invalid.
+   * @throws {InvalidColorError} A color has an unknown format.
    * @example
    * mainButton.setParams({ text: 'Submit', isVisible: true, isEnabled: false });
    * mainButton.setParams.supports('iconCustomEmojiId'); // true since Mini Apps v9.5
    */
-  setParams: WithSupports<(params: Partial<S>) => void, BottomButtonFeature>;
+  setParams: WithSupports<(params: BottomButtonParams<S>) => void, BottomButtonFeature>;
+  /**
+   * Throwing version of `safeSetText`.
+   * @throws {InvalidArgumentsError} The text is invalid.
+   */
   setText: (text: string) => void;
-  setTextColor: (color: RGB) => void;
+  /**
+   * Throwing version of `safeSetTextColor`.
+   * @throws {InvalidColorError} The color has an unknown format.
+   */
+  setTextColor: (color: AnyColor | null) => void;
   show: () => void;
   showLoader: () => void;
   text: Computed<string>;
@@ -97,6 +202,9 @@ export interface CreateBottomButtonOptions<S extends BottomButtonState> {
   toParams?: (state: S) => object;
 }
 
+const MAX_TEXT_LENGTH = 64;
+const CUSTOM_EMOJI_ID = /^\d{10,20}$/;
+
 /**
  * Creates the base of a bottom button component.
  * @internal
@@ -107,28 +215,101 @@ export function createBottomButton<S extends BottomButtonState>({
   toParams,
   ...options
 }: CreateBottomButtonOptions<S>) {
+  // True if the color was set at least once. Unset colors are not sent, so the Telegram client
+  // uses its defaults. But when a set color is reset, the client must receive the default color
+  // explicitly, otherwise it keeps the previous one.
+  const colorsSet = { bgColor: false, textColor: false };
+
   const button = createButton({
     ...options,
     // Parameters with undefined values are removed, so unsupported parameters are not sent to
     // the Telegram client unless the developer has set them.
     toParams: state => removeUndefined({
-      color: state.bgColor,
+      color: state.bgColor || (colorsSet.bgColor ? defaultBgColor() : undefined),
       has_shine_effect: state.hasShineEffect,
       icon_custom_emoji_id: state.iconCustomEmojiId,
       is_active: state.isEnabled,
       is_progress_visible: state.isLoaderVisible,
       is_visible: state.isVisible,
       text: state.text,
-      text_color: state.textColor,
+      text_color: state.textColor || (colorsSet.textColor ? defaultTextColor() : undefined),
       ...toParams && toParams(state),
     }),
   });
-  const { core, setState, setter } = button;
+  const { core, replaceState, setter } = button;
   const get = <K extends keyof S>(key: K) => computedPick(core.state, key);
   const features: Record<BottomButtonFeature, () => boolean> = {
     hasShineEffect: () => isParamSupported(options.method, 'has_shine_effect'),
     iconCustomEmojiId: () => isParamSupported(options.method, 'icon_custom_emoji_id'),
   };
+
+  const safeSetParamsFn = (
+    params: BottomButtonParams<S>,
+  ): Result<BottomButtonParamsError, void> => {
+    // Environment and usage errors are thrown before the arguments are validated.
+    requireMethod(options.method);
+    core.assertMounted();
+    const { bgColor, iconCustomEmojiId, text, textColor, ...rest } = params;
+    const current = core.state.get();
+    const next: BottomButtonState = { ...current, ...removeUndefined(rest) };
+
+    for (const [key, value] of [['bgColor', bgColor], ['textColor', textColor]] as const) {
+      if (value === null) {
+        colorsSet[key] ||= current[key] !== undefined;
+        delete next[key];
+      } else if (value !== undefined) {
+        const rgb = safeToRGB(value);
+        if (!rgb.ok) {
+          return rgb;
+        }
+        colorsSet[key] = true;
+        next[key] = rgb.data;
+      }
+    }
+    if (iconCustomEmojiId === null || iconCustomEmojiId === '') {
+      delete next.iconCustomEmojiId;
+    } else if (iconCustomEmojiId !== undefined) {
+      if (!CUSTOM_EMOJI_ID.test(iconCustomEmojiId)) {
+        return err(new InvalidArgumentsError(
+          `Invalid custom emoji identifier: ${iconCustomEmojiId}`,
+        ));
+      }
+      next.iconCustomEmojiId = iconCustomEmojiId;
+    }
+    if (text !== undefined) {
+      next.text = text.trim();
+    }
+    if (next.text.length > MAX_TEXT_LENGTH) {
+      return err(new InvalidArgumentsError(
+        `Text length is ${next.text.length}, but the maximum allowed is ${MAX_TEXT_LENGTH}`,
+      ));
+    }
+    if (!next.text && !next.iconCustomEmojiId) {
+      return err(new InvalidArgumentsError('Text is required if the button has no icon'));
+    }
+    replaceState(next as S);
+    return ok(undefined);
+  };
+
+  const safeSetParams = withIsSupported(
+    safeSetParamsFn,
+    () => isMethodSupported(options.method),
+    features,
+  );
+  // The setters below pass a single parameter, so only its error can be returned.
+  const set = <E extends BottomButtonParamsError>(params: BottomButtonParams<S>) => {
+    return safeSetParamsFn(params) as Result<E, void>;
+  };
+  const safeSetBgColor: SafeColorSetter = bgColor => set({ bgColor } as BottomButtonParams<S>);
+  const safeSetTextColor: SafeColorSetter = textColor => {
+    return set({ textColor } as BottomButtonParams<S>);
+  };
+  const safeSetText = (text: string) => {
+    return set<InvalidArgumentsError>({ text } as BottomButtonParams<S>);
+  };
+  const safeSetIconCustomEmojiId = withIsSupported((iconCustomEmojiId: string | null) => {
+    return set<InvalidArgumentsError>({ iconCustomEmojiId } as BottomButtonParams<S>);
+  }, features.iconCustomEmojiId);
 
   const component: BottomButton<S> = {
     ...button.component,
@@ -144,17 +325,16 @@ export function createBottomButton<S extends BottomButtonState>({
     isEnabled: get('isEnabled'),
     isLoaderVisible: get('isLoaderVisible'),
     isVisible: get('isVisible'),
-    setBgColor: bgColor => setState({ bgColor } as Partial<S>),
-    setIconCustomEmojiId: withIsSupported((iconCustomEmojiId: string) => {
-      setState({ iconCustomEmojiId } as Partial<S>);
-    }, features.iconCustomEmojiId),
-    setParams: withIsSupported(
-      (params: Partial<S>) => setState(params),
-      () => isMethodSupported(options.method),
-      features,
-    ),
-    setText: text => setState({ text } as Partial<S>),
-    setTextColor: textColor => setState({ textColor } as Partial<S>),
+    safeSetBgColor,
+    safeSetIconCustomEmojiId,
+    safeSetParams,
+    safeSetText,
+    safeSetTextColor,
+    setBgColor: throwing(safeSetBgColor),
+    setIconCustomEmojiId: throwingWithIsSupported(safeSetIconCustomEmojiId),
+    setParams: throwingWithIsSupported(safeSetParams),
+    setText: throwing(safeSetText),
+    setTextColor: throwing(safeSetTextColor),
     show: setter('isVisible', true),
     showLoader: setter('isLoaderVisible', true),
     text: get('text'),

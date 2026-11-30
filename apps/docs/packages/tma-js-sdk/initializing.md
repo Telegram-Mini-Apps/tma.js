@@ -81,7 +81,7 @@ init({
 ### Custom `postEvent`
 
 By default, the SDK uses a function created with `createPostEvent` from
-[@tma.js/bridge](../tma-js-bridge/methods.md) in the strict mode. It throws
+[@tma.js/bridge](../tma-js-bridge/methods.md) with default options. It throws
 `MethodUnsupportedError` if the method is not supported by the Telegram client, and
 `MethodParameterUnsupportedError` if some of the passed parameters are unsupported.
 
@@ -95,7 +95,7 @@ const launchParams = retrieveLaunchParams();
 
 init({
   launchParams,
-  postEvent: createPostEvent(launchParams.tgWebAppVersion, 'non-strict'),
+  postEvent: createPostEvent(launchParams.tgWebAppVersion, { onUnsupported: 'warn' }),
 });
 ```
 

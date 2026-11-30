@@ -21,10 +21,13 @@ never changes.
 
 React 17 is no longer supported. The package requires `react` 18 or 19.
 
-| Package        | 3.x                    | Current major version |
-|----------------|------------------------|-----------------------|
-| `react`        | `^17 \|\| ^18 \|\| ^19` | `^18 \|\| ^19`        |
-| `@types/react` | `^17 \|\| ^18 \|\| ^19` | `^18 \|\| ^19`        |
+| Package        | 3.x                                   | Current                                    |
+|---------------------------------------|--------------------------------------------|
+| `useLaunchParams()`                   | `retrieveLaunchParams()`                   |
+| `useRawLaunchParams()`                | `retrieveRawLaunchParams()`                |
+| `useRawInitData()`                    | `retrieveRawInitData()`                    |
+| `useAndroidDeviceData()`              | `retrieveAndroidDeviceData()`              |
+| `useAndroidDeviceDataFrom(userAgent)` | `retrieveAndroidDeviceDataFrom(userAgent)` |
 
 ## `useSignal` Replaced With `useComputed`
 
@@ -82,14 +85,40 @@ const isSupported = backButton.isSupported();
 The `isAvailable` signals were removed. See the
 [SDK migration guide](../tma-js-sdk/migrate-from-v3.md) for their replacements.
 
-## `useLaunchParams`
+## Launch Parameters and Device Data Hooks Were Removed
+
+The `useLaunchParams`, `useRawLaunchParams`, `useRawInitData`, `useAndroidDeviceData` and
+`useAndroidDeviceDataFrom` hooks were removed. They wrapped synchronous SDK functions, whose results
+don't change while the app is running, and were the only hooks of this kind among the bindings.
+Call the SDK functions instead:
+
+| 3.x                                   | Current                                   |
+|---------------------------------------|-------------------------------------------|
+| `useLaunchParams()`                   | `retrieveLaunchParams()`                  |
+| `useRawLaunchParams()`                | `retrieveRawLaunchParams()`               |
+| `useRawInitData()`                    | `retrieveRawInitData()`                   |
+| `useAndroidDeviceData()`              | `retrieveAndroidDeviceData()`             |
+| `useAndroidDeviceDataFrom(userAgent)` | `retrieveAndroidDeviceDataFrom(userAgent)` |
+
+To compute the value once per component, as the hooks did, pass the function to `useState`:
+
+```tsx
+import { useState } from 'react';
+import { retrieveLaunchParams } from '@tma.js/sdk-react';
+
+function Component() {
+  const [launchParams] = useState(retrieveLaunchParams);
+}
+```
+
+## Launch Parameters
 
 ### The `camelCase` Argument Was Removed
 
 `useLaunchParams(true)` returned launch parameters with deeply camel-cased keys, e.g.
-`tgWebAppData.authDate` or `tgWebAppThemeParams.bgColor`. The argument was removed together with
-the case conversion utilities. The hook always returns launch parameters as they are, and theme
-parameters keys stay snake-cased.
+`tgWebAppData.authDate` or `tgWebAppThemeParams.bgColor`. The case conversion utilities were
+removed. `retrieveLaunchParams` returns launch parameters as they are, and theme parameters keys
+stay snake-cased.
 
 Before:
 
@@ -101,19 +130,19 @@ lp.tgWebAppThemeParams.bgColor;
 After:
 
 ```tsx
-const lp = useLaunchParams();
+const [lp] = useState(retrieveLaunchParams);
 lp.tgWebAppThemeParams.bg_color;
 ```
 
 ### `tgWebAppData` Is a Raw String
 
-The hook returns the `LaunchParams` type, where `tgWebAppData` is init data in the raw format,
-not a parsed object. The `RetrieveLaunchParamsResult` type was removed, use `LaunchParams`
-instead.
+`retrieveLaunchParams` returns the `LaunchParams` type, where `tgWebAppData` is init data in the
+raw format, not a parsed object. The `RetrieveLaunchParamsResult` type was removed, use
+`LaunchParams` instead.
 
 ::: warning
 In TypeScript code, the compiler reports access to properties of `tgWebAppData`. In JavaScript
-code, `useLaunchParams().tgWebAppData.user` silently becomes `undefined`.
+code, `retrieveLaunchParams().tgWebAppData.user` silently becomes `undefined`.
 :::
 
 To work with parsed init data, use the SDK [initData](../tma-js-sdk/features/init-data.md)
@@ -146,19 +175,13 @@ function Profile() {
 }
 ```
 
-To send init data to your server, pass the raw string as is: `useLaunchParams().tgWebAppData` or
-`useRawInitData()`. To parse it manually, use `parse` from
-[@tma.js/init-data](../tma-js-init-data.md).
+To send init data to your server, pass the raw string as is: `retrieveRawInitData()`. To parse
+it manually, use `parse` from [@tma.js/init-data](../tma-js-init-data.md).
 
 ### Unknown Launch Parameters Are Dropped
 
 ::: warning
 Previously, launch parameters unknown to the package were kept in the returned object. Now the
 returned object contains only the properties of the `LaunchParams` type. To read other parameters,
-parse the result of `useRawLaunchParams()` with `URLSearchParams`.
+parse the result of `retrieveRawLaunchParams()` with `URLSearchParams`.
 :::
-
-## Unchanged Hooks
-
-`useRawLaunchParams`, `useRawInitData`, `useAndroidDeviceData` and `useAndroidDeviceDataFrom`
-work the same way as before.

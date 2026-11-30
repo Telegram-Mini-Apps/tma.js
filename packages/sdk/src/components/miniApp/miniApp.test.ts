@@ -112,7 +112,7 @@ describe('miniApp', () => {
   it('should close and notify about readiness', () => {
     const { app, calls } = mount();
     app.ready();
-    app.close(true);
+    app.close({ returnBack: true });
     expect(calls).toHaveBeenCalledWith({ name: 'web_app_ready', params: undefined });
     expect(calls).toHaveBeenCalledWith({ name: 'web_app_close', params: { return_back: true } });
   });

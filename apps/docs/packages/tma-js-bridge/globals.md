@@ -39,8 +39,8 @@ getLogger().warn('Something happened');
 setLogger();
 ```
 
-Only `log` depends on the debug mode. Warnings (for example, from `createPostEvent` in the
-`'non-strict'` mode) and errors (for example, thrown by event listeners) are always reported.
+Only `log` depends on the debug mode. Warnings (for example, from `createPostEvent` with
+`onUnsupported: 'warn'`) and errors (for example, thrown by event listeners) are always reported.
 
 ## Changing Target Origin
 

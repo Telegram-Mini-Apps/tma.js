@@ -23,6 +23,15 @@ type SafeColorSetter = (color: AnyColor) => Result<UnknownThemeParamsKeyError, v
 
 type ColorSetter = (color: AnyColor) => void;
 
+export interface MiniAppCloseOptions {
+  /**
+   * Return the user to the chat the mini app was opened from, if it was opened from an inline
+   * button. Use `miniApp.close.supports('returnBack')` to check if it is supported.
+   * @since Mini Apps v7.6
+   */
+  returnBack?: boolean;
+}
+
 /**
  * Color setters throw:
  * - `NotInitializedError` if the SDK is not initialized;
@@ -61,11 +70,12 @@ export interface MiniApp extends StatefulComponent<MiniAppState>, MountableCompo
   bottomBarColorRgb: Computed<RGB | undefined>;
   /**
    * Closes the mini app.
-   * @param returnBack - return the user to the chat the mini app was opened from, if it was
-   * opened from an inline button. Use `close.supports('returnBack')` to check if it is supported.
+   * @param options - additional options.
    * @throws {NotInitializedError} The SDK is not initialized.
+   * @example
+   * miniApp.close({ returnBack: true });
    */
-  close: WithSupports<(returnBack?: boolean) => void, 'returnBack'>;
+  close: WithSupports<(options?: MiniAppCloseOptions) => void, 'returnBack'>;
   /**
    * The header color as it was set: RGB or a theme parameters key.
    */
