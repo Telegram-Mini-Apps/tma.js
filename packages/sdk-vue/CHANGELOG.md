@@ -1,5 +1,13 @@
 # @tma.js/sdk-vue
 
+## 4.0.0-rc.2
+
+### Patch Changes
+
+- 06d63ee: `useComputed` doesn't subscribe during server rendering, where Vue never disposes effect scopes, so the subscriptions leaked.
+- Updated dependencies [06d63ee]
+  - @tma.js/sdk@4.0.0-rc.2
+
 ## 4.0.0-rc.1
 
 ### Patch Changes
