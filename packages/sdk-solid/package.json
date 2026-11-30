@@ -37,7 +37,7 @@
     }
   },
   "scripts": {
-    "test": "vitest --run",
+    "test": "vitest --run && vitest --run --config vitest.solid-1.config.ts",
     "lint": "eslint src",
     "lint:fix": "pnpm run lint --fix",
     "typecheck": "tsc --noEmit",
@@ -45,12 +45,13 @@
   },
   "peerDependencies": {
     "@tma.js/sdk": "workspace:^",
-    "solid-js": "^1.0.0"
+    "solid-js": "^1.0.0 || ^2.0.0"
   },
   "devDependencies": {
     "@tma.js/sdk": "workspace:^",
-    "solid-js": "^1.9.3",
     "happy-dom": "^20.0.5",
+    "solid-js": "^2.0.4",
+    "solid-js-1": "npm:solid-js@^1.9.3",
     "tsconfig": "workspace:*"
   },
   "publishConfig": {

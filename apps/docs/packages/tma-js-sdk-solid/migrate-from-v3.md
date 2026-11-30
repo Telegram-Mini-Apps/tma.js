@@ -19,7 +19,8 @@ This guarantees a single copy of the SDK in the application. The SDK components 
 with their own state, and a second copy would make the bindings track a state the application
 never changes.
 
-The `solid-js` peer dependency is unchanged: 1.x.
+The `solid-js` peer dependency now accepts both 1.x and 2.x, so the package can be used with
+Solid 2.
 
 ## `useSignal` Replaced With `useComputed`
 
