@@ -1,5 +1,16 @@
 # @tma.js/sdk-react
 
+## 4.0.0-rc.2
+
+### Major Changes
+
+- 06d63ee: Remove the `useLaunchParams`, `useRawLaunchParams`, `useRawInitData`, `useAndroidDeviceData` and `useAndroidDeviceDataFrom` hooks. Call `retrieveLaunchParams`, `retrieveRawLaunchParams`, `retrieveRawInitData`, `retrieveAndroidDeviceData` and `retrieveAndroidDeviceDataFrom` instead, e.g. `const [launchParams] = useState(retrieveLaunchParams)`.
+
+### Patch Changes
+
+- Updated dependencies [06d63ee]
+  - @tma.js/sdk@4.0.0-rc.2
+
 ## 4.0.0-rc.1
 
 ### Patch Changes

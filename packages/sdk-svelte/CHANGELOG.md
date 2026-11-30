@@ -1,5 +1,12 @@
 # @tma.js/sdk-svelte
 
+## 4.0.0-rc.2
+
+### Patch Changes
+
+- Updated dependencies [06d63ee]
+  - @tma.js/sdk@4.0.0-rc.2
+
 ## 4.0.0-rc.1
 
 ### Patch Changes
