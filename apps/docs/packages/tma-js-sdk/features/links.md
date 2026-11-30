@@ -34,8 +34,9 @@ openLink.supports('tryInstantView'); // boolean
 openLink.supports('tryBrowser'); // boolean
 ```
 
-`openLink` throws `InvalidArgumentsError` if the URL is invalid. Relative URLs are considered
-invalid. `safeOpenLink` returns this error as a result instead of throwing it.
+`openLink` throws `InvalidArgumentsError` if the URL is invalid or its protocol is not `http:` or
+`https:`, like in the official SDK. Relative URLs are resolved against the current location.
+`safeOpenLink` returns this error as a result instead of throwing it.
 
 ```ts
 import { safeOpenLink } from '@tma.js/sdk';
@@ -70,8 +71,8 @@ openTelegramLink('https://t.me/heyqbnk', { forceRequest: true });
 In Telegram clients older than Mini Apps v6.1, the function changes the current location to the
 link instead.
 
-`openTelegramLink` throws `InvalidArgumentsError` if the URL is invalid or is not a Telegram
-link. `safeOpenTelegramLink` returns this error as a result instead of throwing it.
+`openTelegramLink` throws `InvalidArgumentsError` if the URL is invalid or is not an HTTP(S)
+Telegram link. `safeOpenTelegramLink` returns this error as a result instead of throwing it.
 
 ```ts
 import { safeOpenTelegramLink } from '@tma.js/sdk';

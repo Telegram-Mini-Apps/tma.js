@@ -117,8 +117,8 @@ if (result.ok) {
 | `createStartParamFp`                  | `safeCreateStartParam`         |
 | `isTMAFp`                             | `isTMA`, `isTMAAsync`          |
 | `postEventFp`                         | `postEvent` (throws)           |
-| `decodeBase64UrlFp`                   | `decodeBase64Url` (throws)     |
-| `decodeStartParamFp`                  | `decodeStartParam` (throws)    |
+| `decodeBase64UrlFp`                   | `safeDecodeBase64Url`          |
+| `decodeStartParamFp`                  | `safeDecodeStartParam`         |
 
 `safeRetrieveRawInitData` returns `string | undefined` in `data` instead of `Option<string>`.
 
@@ -247,10 +247,11 @@ event name.
 The deprecated `request` and `requestFp` functions were removed. `request2` and `request2Fp` were
 renamed to `request` and `safeRequest`.
 
-| 2.x                       | Current       |
-|---------------------------|---------------|
-| `request`, `request2`     | `request`     |
-| `requestFp`, `request2Fp` | `safeRequest` |
+| 2.x                       | Current              |
+|---------------------------|----------------------|
+| `request`, `request2`     | `request`            |
+| `requestFp`, `request2Fp` | `safeRequest`        |
+| `captureSameReq`          | `captureSameRequest` |
 
 If you used `request2`, just rename it. If you used the old `request` with a list of events, the
 result shape changed: it is always an object with the captured `event` name and its `payload`.
@@ -500,8 +501,21 @@ restore();
 type PostEventFn = <M extends MethodName>(method: M, ...args: MethodArgs<M>) => void;
 ```
 
-The call syntax didn't change. `createPostEvent`, `supports`, `getReleaseVersion` and
-`compareVersions` work as before, with the following differences.
+The call syntax didn't change. `supports`, `getReleaseVersion` and `compareVersions` work as
+before, with the following differences.
+
+`createPostEvent` accepts an options object as the second argument instead of a mode or
+a callback. The `'strict'` and `'non-strict'` modes are renamed to `'throw'` and `'warn'`:
+
+```ts
+// Before
+createPostEvent('6.5', 'non-strict');
+createPostEvent('6.5', data => console.warn(data));
+
+// Now
+createPostEvent('6.5', { onUnsupported: 'warn' });
+createPostEvent('6.5', { onUnsupported: data => console.warn(data) });
+```
 
 ::: warning
 - Methods without parameters are sent with an empty string as `eventData`, as the official SDK
@@ -513,7 +527,7 @@ The call syntax didn't change. `createPostEvent`, `supports`, `getReleaseVersion
 - `compareVersions` returns `-1 | 0 | 1` instead of `number`.
 :::
 
-The `CreatePostEventMode` type was removed. Use `'strict' | 'non-strict'`.
+The `CreatePostEventMode` type was removed. Use `CreatePostEventOptions['onUnsupported']`.
 
 ## Globals
 
@@ -566,12 +580,15 @@ receiving events. Now, events are logged only while there is at least one event 
 
 - `createStartParam` throws (and `safeCreateStartParam` returns) `StartParamTooLongError` with the
   `data.length` property instead of a plain `Error`.
-- `decodeStartParamFp` and `decodeBase64UrlFp` were removed. Use the throwing versions inside
-  `try`/`catch`.
+- `decodeStartParamFp` and `decodeBase64UrlFp` were replaced with `safeDecodeStartParam` and
+  `safeDecodeBase64Url`.
+- `isSafeToCreateStartParam` was removed. Use `safeCreateStartParam(value).ok`.
+- `createStartParam` throws `TypeError` if the value can't be converted to JSON, e.g. it is
+  `undefined`.
 
 ::: warning
-`decodeBase64Url` (and so `decodeStartParam`) throws `TypeError` instead of `URIError` if the
-decoded value is not a valid UTF-8 string.
+`decodeBase64Url` throws `InvalidBase64UrlError` instead of `DOMException` or `URIError`, and
+`decodeStartParam` throws `InvalidStartParamError`. The original error is available in `cause`.
 :::
 
 ## Errors
@@ -581,11 +598,13 @@ decoded value is not a valid UTF-8 string.
 | `UnknownEnvError`                 | Now has a message.                                                           |
 | `MethodUnsupportedError`          | Added `data: { method, version }`.                                           |
 | `MethodParameterUnsupportedError` | Added `data: { method, param, version }`.                                    |
-| `InvalidLaunchParamsError`        | Constructor is `(value, cause?)`, added `data: { value }`, new message.      |
+| `InvalidLaunchParamsError`        | Constructor is `(value, cause?)`, added `data: { value }`, the message doesn't include the value. |
 | `InvokeCustomMethodFailedError`   | `name` is `'InvokeCustomMethodFailedError'`, added `data: { error }`.        |
 | `TimeoutError`                    | Own class instead of the `better-promises` one, added `data: { timeout }`.   |
 | `CancelledError`                  | Removed. Aborted operations are rejected with `signal.reason`.               |
 | `StartParamTooLongError`          | New.                                                                         |
+| `InvalidStartParamError`          | New.                                                                         |
+| `InvalidBase64UrlError`           | New.                                                                         |
 
 ::: warning
 The `name` of `InvokeCustomMethodFailedError` changed from `'InvokeCustomMethodError'` to
@@ -603,7 +622,8 @@ match. Use `InvokeCustomMethodFailedError.is(error)`.
 | `createLogger`                                         | `setLogger` with your own object.                                 |
 | `deepSnakeToCamelObjKeys`                              | None.                                                             |
 | `CancelledError`                                       | `signal.reason`.                                                  |
-| `postEventFp`, `decodeBase64UrlFp`, `decodeStartParamFp` | The throwing versions.                                          |
+| `postEventFp`                                          | `postEvent` (throws).                                             |
+| `isSafeToCreateStartParam`                             | `safeCreateStartParam(value).ok`.                                 |
 | Old `request`, `requestFp`                             | `request`, `safeRequest` (formerly `request2`, `request2Fp`).     |
 
 ## Types
@@ -643,8 +663,9 @@ and `LogLevel`. Use `typeof fn` or the error classes union where needed.
 
 The `Logger` type is now the `{ log, warn, error }` object accepted by `setLogger`.
 
-New types: `MethodArgs`, `EventListenerPayload`, `AnyEvent`, `OnOptions`, `EmitEventArgs`,
-`RequestFnArgs`, `RequestFnOptions`, `MockedMethodCall`, `MockTelegramEnvOptions`.
+New types: `MethodArgs`, `EventListenerPayload`, `AnyEvent`, `OnEventOptions`, `EmitEventArgs`,
+`RequestFnArgs`, `RequestFnOptions`, `MockedMethodCall`, `MockTelegramEnvOptions`,
+`DefaultColors`.
 
 Types formerly imported from `@tma.js/types` moved:
 

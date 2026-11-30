@@ -13,16 +13,86 @@ import { getPostMessage, setPostMessage } from './post-event.js';
 import type { MethodName, MethodParams } from './types/index.js';
 
 /**
- * Mini Apps method call intercepted by `mockTelegramEnv`.
+ * Mini Apps method call intercepted by `mockTelegramEnv`. Checking `name` narrows `params`.
  */
-export type MockedMethodCall =
-  | {
-    [M in MethodName]: {
-      name: M;
-      params: [MethodParams<M>] extends [never] ? undefined : MethodParams<M>;
-    };
-  }[MethodName]
-  | { name: string & {}; params: unknown };
+export type MockedMethodCall = {
+  [M in MethodName]: {
+    name: M;
+    params: [MethodParams<M>] extends [never] ? undefined : MethodParams<M>;
+  };
+}[MethodName];
+
+/**
+ * Known method names. Calls of other methods are passed to the original transport without
+ * calling `onMethod`, so the `MockedMethodCall` type stays sound. The `Record` type makes the
+ * compiler check the list is complete.
+ */
+const KNOWN_METHODS: Record<MethodName, true> = {
+  iframe_ready: true,
+  iframe_will_reload: true,
+  web_app_add_to_home_screen: true,
+  web_app_biometry_get_info: true,
+  web_app_biometry_open_settings: true,
+  web_app_biometry_request_access: true,
+  web_app_biometry_request_auth: true,
+  web_app_biometry_update_token: true,
+  web_app_check_home_screen: true,
+  web_app_check_location: true,
+  web_app_close: true,
+  web_app_close_scan_qr_popup: true,
+  web_app_data_send: true,
+  web_app_device_storage_clear: true,
+  web_app_device_storage_get_key: true,
+  web_app_device_storage_save_key: true,
+  web_app_exit_fullscreen: true,
+  web_app_expand: true,
+  web_app_hide_keyboard: true,
+  web_app_invoke_custom_method: true,
+  web_app_open_invoice: true,
+  web_app_open_link: true,
+  web_app_open_location_settings: true,
+  web_app_open_popup: true,
+  web_app_open_scan_qr_popup: true,
+  web_app_open_tg_link: true,
+  web_app_read_text_from_clipboard: true,
+  web_app_ready: true,
+  web_app_request_chat: true,
+  web_app_request_content_safe_area: true,
+  web_app_request_emoji_status_access: true,
+  web_app_request_file_download: true,
+  web_app_request_fullscreen: true,
+  web_app_request_location: true,
+  web_app_request_phone: true,
+  web_app_request_safe_area: true,
+  web_app_request_theme: true,
+  web_app_request_viewport: true,
+  web_app_request_write_access: true,
+  web_app_secure_storage_clear: true,
+  web_app_secure_storage_get_key: true,
+  web_app_secure_storage_restore_key: true,
+  web_app_secure_storage_save_key: true,
+  web_app_send_prepared_message: true,
+  web_app_set_background_color: true,
+  web_app_set_bottom_bar_color: true,
+  web_app_set_emoji_status: true,
+  web_app_set_header_color: true,
+  web_app_setup_back_button: true,
+  web_app_setup_closing_behavior: true,
+  web_app_setup_main_button: true,
+  web_app_setup_secondary_button: true,
+  web_app_setup_settings_button: true,
+  web_app_setup_swipe_behavior: true,
+  web_app_share_to_story: true,
+  web_app_start_accelerometer: true,
+  web_app_start_device_orientation: true,
+  web_app_start_gyroscope: true,
+  web_app_stop_accelerometer: true,
+  web_app_stop_device_orientation: true,
+  web_app_stop_gyroscope: true,
+  web_app_switch_inline_query: true,
+  web_app_toggle_orientation_lock: true,
+  web_app_trigger_haptic_feedback: true,
+};
 
 export interface MockTelegramEnvOptions {
   /**
@@ -32,7 +102,8 @@ export interface MockTelegramEnvOptions {
   launchParams?: string | URLSearchParams | LaunchParams;
   /**
    * Function called whenever the mini app calls a Mini Apps method. Use `emitEvent` to respond
-   * to the call as the Telegram client would do.
+   * to the call as the Telegram client would do. Calls of methods missing in the `Methods` type
+   * are passed to the original transport without calling this function.
    * @param call - called method name and its parameters.
    * @param next - function passing the call to the original transport, if there is one.
    */
@@ -89,10 +160,7 @@ export function mockTelegramEnv(
       if (!call.success) {
         return next();
       }
-      onMethod({
-        name: call.output.eventType,
-        params: normalizeParams(call.output.eventData),
-      }, next);
+      handle(onMethod, call.output.eventType, call.output.eventData, next);
     });
   }
 
@@ -102,10 +170,7 @@ export function mockTelegramEnv(
     postEvent(eventType, eventData) {
       const next = () => original && original.postEvent(eventType, eventData);
       onMethod
-        ? onMethod({
-          name: eventType,
-          params: normalizeParams(eventData ? JSON.parse(eventData) : undefined),
-        }, next)
+        ? handle(onMethod, eventType, eventData ? JSON.parse(eventData) : undefined, next)
         : next();
     },
   };
@@ -120,8 +185,16 @@ export function mockTelegramEnv(
 }
 
 /**
- * The official SDK and this package pass an empty string for methods without parameters.
+ * Passes a known method call to `onMethod`, and an unknown one to the original transport.
  */
-function normalizeParams(value: unknown): unknown {
-  return value === '' ? undefined : value;
+function handle(
+  onMethod: NonNullable<MockTelegramEnvOptions['onMethod']>,
+  name: string,
+  params: unknown,
+  next: VoidFunction,
+): void {
+  Object.hasOwn(KNOWN_METHODS, name)
+    // The official SDK and this package pass an empty string for methods without parameters.
+    ? onMethod({ name, params: params === '' ? undefined : params } as MockedMethodCall, next)
+    : next();
 }

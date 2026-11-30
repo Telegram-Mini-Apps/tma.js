@@ -130,7 +130,8 @@ export function createComponentCore<S extends object>(
 
 export interface AsyncMount<E> {
   /**
-   * Cancels pending mounts, so they don't mount the component when they complete.
+   * Cancels pending mounts. Their requests are aborted, and their promises are rejected with
+   * `AbortError`.
    */
   cancel: VoidFunction;
   /**
@@ -148,45 +149,61 @@ export interface AsyncMount<E> {
  * Creates a function mounting a component, which state must be retrieved asynchronously.
  * @param core - component core.
  * @param retrieveState - function retrieving the state. It is called only if there is no state
- * to restore after the page reload.
+ * to restore after the page reload. It must be rejected with `signal.reason` when the signal
+ * is aborted.
  * @param onMounted - function to call when the component was mounted.
  * @internal
  */
 export function createAsyncMount<S extends object, E>(
   core: ComponentCore<S>,
-  retrieveState: (options?: AsyncOptions) => Promise<Result<E, S>>,
+  retrieveState: (options: AsyncOptions) => Promise<Result<E, S>>,
   onMounted: VoidFunction,
 ): AsyncMount<E> {
   const mounting = createStore(false);
-  let pending = 0;
-  // Incremented on cancel, so mounts started before it are ignored.
-  let generation = 0;
+  // Controllers of pending mounts, aborted on cancel.
+  const controllers = new Set<AbortController>();
 
   return {
     cancel() {
-      generation++;
+      controllers.forEach(controller => {
+        controller.abort(new DOMException('The component was unmounted', 'AbortError'));
+      });
     },
     mounting,
-    async safeMount(options) {
+    async safeMount(options = {}) {
       if (core.mounted.get()) {
         return ok(undefined);
       }
-      const startedAt = generation;
-      pending++;
+      const { signal: userSignal } = options;
+      if (userSignal && userSignal.aborted) {
+        throw userSignal.reason;
+      }
+
+      // AbortSignal.any is not supported by older clients, so the signals are linked manually.
+      const controller = new AbortController();
+      const { signal } = controller;
+      const onUserAbort = () => controller.abort(userSignal!.reason);
+      userSignal && userSignal.addEventListener('abort', onUserAbort);
+      controllers.add(controller);
       mounting.set(true);
       try {
         let state = core.restoreState();
         if (!state) {
-          const retrieved = await retrieveState(options);
+          const retrieved = await retrieveState({ ...options, signal });
           if (!retrieved.ok) {
             return retrieved;
           }
           state = retrieved.data;
         }
-        startedAt === generation && core.mount(state) && onMounted();
+        if (signal.aborted) {
+          throw signal.reason;
+        }
+        core.mount(state) && onMounted();
         return ok(undefined);
       } finally {
-        mounting.set(!!--pending);
+        userSignal && userSignal.removeEventListener('abort', onUserAbort);
+        controllers.delete(controller);
+        mounting.set(!!controllers.size);
       }
     },
   };

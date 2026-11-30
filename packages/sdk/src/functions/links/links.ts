@@ -12,12 +12,23 @@ export function isTelegramHostname(hostname: string): boolean {
   return ['t.me', 'telegram.me', 'telegram.dog'].includes(hostname);
 }
 
-function safeToURL(url: string | URL): Result<InvalidArgumentsError, URL> {
+/**
+ * Parses an HTTP(S) URL. Relative URLs are resolved against the current location, as the
+ * official SDK does.
+ * @param url - URL to parse.
+ * @returns Parsed URL, or `InvalidArgumentsError` if the URL is invalid or its protocol is not
+ * `http:` or `https:`.
+ */
+export function safeParseHttpUrl(url: string | URL): Result<InvalidArgumentsError, URL> {
+  let parsed: URL;
   try {
-    return ok(new URL(url));
+    parsed = new URL(url, window.location.href);
   } catch (e) {
     return err(new InvalidArgumentsError(`Invalid URL: ${url.toString()}`, e));
   }
+  return ['http:', 'https:'].includes(parsed.protocol)
+    ? ok(parsed)
+    : err(new InvalidArgumentsError(`URL has disallowed protocol: ${parsed.protocol}`));
 }
 
 export interface OpenLinkOptions {
@@ -40,7 +51,8 @@ export interface OpenLinkOptions {
  * Telegram client, use `supports` to check them.
  * @param url - URL to open.
  * @param options - additional options.
- * @returns `InvalidArgumentsError` if the URL is invalid.
+ * @returns `InvalidArgumentsError` if the URL is invalid or its protocol is not `http:` or
+ * `https:`. Relative URLs are resolved against the current location.
  * @throws {NotInitializedError} The SDK is not initialized.
  * @example
  * safeOpenLink('https://google.com', { tryInstantView: true, tryBrowser: 'chrome' });
@@ -52,7 +64,7 @@ export const safeOpenLink = /* @__PURE__ */ withIsSupported(
     options: OpenLinkOptions = {},
   ): Result<InvalidArgumentsError, void> {
     const { postEvent } = getGlobals();
-    const parsed = safeToURL(url);
+    const parsed = safeParseHttpUrl(url);
     if (!parsed.ok) {
       return parsed;
     }
@@ -77,7 +89,7 @@ export const safeOpenLink = /* @__PURE__ */ withIsSupported(
  * @param url - URL to open.
  * @param options - additional options.
  * @throws {NotInitializedError} The SDK is not initialized.
- * @throws {InvalidArgumentsError} The URL is invalid.
+ * @throws {InvalidArgumentsError} The URL is invalid or its protocol is not `http:` or `https:`.
  */
 export const openLink = /* @__PURE__ */ throwingWithIsSupported(safeOpenLink);
 
@@ -92,7 +104,7 @@ export interface OpenTelegramLinkOptions {
  * Opens a Telegram link inside the Telegram client. The mini app is closed.
  * @param url - link with the `t.me` hostname.
  * @param options - additional options.
- * @returns `InvalidArgumentsError` if the URL is invalid or is not a Telegram link.
+ * @returns `InvalidArgumentsError` if the URL is invalid or is not an HTTP(S) Telegram link.
  * @throws {NotInitializedError} The SDK is not initialized.
  * @example
  * safeOpenTelegramLink('https://t.me/heyqbnk');
@@ -103,7 +115,7 @@ export const safeOpenTelegramLink = /* @__PURE__ */ withIsSupported(
     options: OpenTelegramLinkOptions = {},
   ): Result<InvalidArgumentsError, void> {
     const { postEvent } = getGlobals();
-    const parsed = safeToURL(url);
+    const parsed = safeParseHttpUrl(url);
     if (!parsed.ok) {
       return parsed;
     }
@@ -132,7 +144,7 @@ export const safeOpenTelegramLink = /* @__PURE__ */ withIsSupported(
  * @param url - link with the `t.me` hostname.
  * @param options - additional options.
  * @throws {NotInitializedError} The SDK is not initialized.
- * @throws {InvalidArgumentsError} The URL is invalid or is not a Telegram link.
+ * @throws {InvalidArgumentsError} The URL is invalid or is not an HTTP(S) Telegram link.
  */
 export const openTelegramLink = /* @__PURE__ */ throwingWithIsSupported(safeOpenTelegramLink);
 

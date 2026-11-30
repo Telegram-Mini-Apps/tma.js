@@ -24,6 +24,33 @@ export type Platform =
   | string;
 
 /**
+ * Default colors of the mini app for the light and dark color schemes, configured by the bot
+ * owner.
+ */
+export interface DefaultColors {
+  /**
+   * Keys unknown at the moment of the package release.
+   */
+  [key: string]: RGB | undefined;
+  /**
+   * Background color for the light color scheme.
+   */
+  bg_color?: RGB;
+  /**
+   * Background color for the dark color scheme.
+   */
+  bg_dark_color?: RGB;
+  /**
+   * Header color for the light color scheme.
+   */
+  header_color?: RGB;
+  /**
+   * Header color for the dark color scheme.
+   */
+  header_dark_color?: RGB;
+}
+
+/**
  * Theme parameters. Keys are snake-cased color names, values are colors in the `#RRGGBB` format.
  * @see https://docs.telegram-mini-apps.com/platform/theming
  */

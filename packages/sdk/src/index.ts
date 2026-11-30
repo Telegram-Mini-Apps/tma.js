@@ -45,6 +45,8 @@ export { backButton, type BackButton, type BackButtonState } from './components/
 export type {
   BottomButton,
   BottomButtonFeature,
+  BottomButtonParams,
+  BottomButtonParamsError,
   BottomButtonState,
 } from './createBottomButton.js';
 export type { ButtonComponent } from './button.js';
@@ -82,7 +84,12 @@ export {
 } from './components/locationManager/locationManager.js';
 export { mainButton, type MainButton, type MainButtonState } from './components/mainButton/mainButton.js';
 export { miniApp } from './components/miniApp/miniApp.js';
-export type { AnyColor, MiniApp, MiniAppState } from './components/miniApp/types.js';
+export type {
+  AnyColor,
+  MiniApp,
+  MiniAppCloseOptions,
+  MiniAppState,
+} from './components/miniApp/types.js';
 export {
   popup,
   preparePopupParams,

@@ -65,8 +65,8 @@ if (!result.ok) {
 }
 ```
 
-To unmount the component, use the `unmount` method. It also cancels pending mounts, so they don't
-mount the component when they complete.
+To unmount the component, use the `unmount` method. It also cancels pending mounts: their
+requests are aborted, and their promises are rejected with `AbortError`.
 
 ```ts
 biometry.unmount();

@@ -45,6 +45,12 @@ describe('parseLaunchParams', () => {
     expect((error as InvalidLaunchParamsError).data).toEqual({ value: 'tgWebAppVersion=9.0' });
   });
 
+  it('should not include the value in the InvalidLaunchParamsError message', () => {
+    const error = catchError(() => parseLaunchParams('tgWebAppVersion=9.0&tgWebAppData=hash%3Dsecret'));
+    expect((error as InvalidLaunchParamsError).message).toMatch(/^Invalid launch parameters: /);
+    expect((error as InvalidLaunchParamsError).message).not.toContain('secret');
+  });
+
   it('should throw if required parameters are missing', () => {
     expect(catchError(() => parseLaunchParams('tgWebAppVersion=9.0'))).toSatisfy(e => InvalidLaunchParamsError.is(e));
   });

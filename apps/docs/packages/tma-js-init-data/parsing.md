@@ -37,7 +37,8 @@ const initData = parse(
 
 If the value doesn't represent valid init data, the function throws `InvalidInitDataError`. Its
 `data.value` property contains the passed value, and `cause` contains the
-[valibot](https://valibot.dev) error describing what is wrong.
+[valibot](https://valibot.dev) error describing what is wrong. The error message doesn't include
+the value, because init data is a credential and error messages usually end up in logs.
 
 To get the error instead of throwing it, use `safeParse`:
 

@@ -169,7 +169,9 @@ const showInitDataMiddleware: RequestHandler = (_req, res, next) => {
  * Middleware which handles errors.
  */
 const defaultErrorMiddleware: ErrorRequestHandler = (err, _req, res, _next) => {
-  res.status(500).json({ error: err.message });
+  // Don't send error details to the client.
+  console.error(err);
+  res.status(500).json({ error: 'Internal server error' });
 };
 
 const app = express();

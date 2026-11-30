@@ -1,5 +1,5 @@
 import {
-  captureSameReq,
+  captureSameRequest,
   createRequestId,
   ok,
   type Result,
@@ -59,7 +59,7 @@ export const safeReadTextFromClipboard = /* @__PURE__ */ withIsSupported(
     const response = await safeRequest(
       'web_app_read_text_from_clipboard',
       'clipboard_text_received',
-      { ...options, capture: captureSameReq(reqId), params: { req_id: reqId }, postEvent },
+      { ...options, capture: captureSameRequest(reqId), params: { req_id: reqId }, postEvent },
     );
     return response.ok ? ok(response.data.data ?? null) : response;
   },

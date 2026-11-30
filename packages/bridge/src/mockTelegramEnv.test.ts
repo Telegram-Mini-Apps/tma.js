@@ -44,6 +44,18 @@ describe('mockTelegramEnv', () => {
     ]);
   });
 
+  it('should pass unknown method calls to the original transport without calling onMethod', () => {
+    const original = { postEvent: vi.fn() };
+    w.TelegramWebviewProxy = original;
+    const onMethod = vi.fn();
+    const restore = mockTelegramEnv({ onMethod });
+    w.TelegramWebviewProxy.postEvent('web_app_unknown', '{"a":1}');
+    expect(onMethod).not.toHaveBeenCalled();
+    expect(original.postEvent).toHaveBeenCalledExactlyOnceWith('web_app_unknown', '{"a":1}');
+    restore();
+    delete w.TelegramWebviewProxy;
+  });
+
   it('should allow responding to requests', async () => {
     mockTelegramEnv({
       onMethod({ name }) {

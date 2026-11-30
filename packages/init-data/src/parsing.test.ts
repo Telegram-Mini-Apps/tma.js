@@ -69,6 +69,12 @@ describe('parse', () => {
     expect((error as InvalidInitDataError).data).toEqual({ value: 'auth_date=1' });
     expect((error as InvalidInitDataError).cause).toBeInstanceOf(Error);
   });
+
+  it('should not include the value in the InvalidInitDataError message', () => {
+    expect(() => parse('auth_date=x&hash=secret')).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining('secret') }),
+    );
+  });
 });
 
 describe('safeParse', () => {

@@ -135,6 +135,9 @@ are triggered without the `deep` option. To change the state, call the component
 Inside an effect scope, e.g. a component setup, a composable called from it, or a scope created
 with `effectScope`, the subscription is removed when the scope is disposed.
 
+During server rendering, the ref holds the current value but doesn't subscribe to changes, as Vue
+doesn't dispose effect scopes on the server.
+
 `useComputed` can also be called outside any effect scope, e.g. in a module scope, to create a ref
 shared by the whole application. In this case, the subscription is never removed, so avoid calling
 it this way repeatedly.

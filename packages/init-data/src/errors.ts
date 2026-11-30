@@ -1,12 +1,14 @@
 import { errorClass, errorClassWithData } from 'error-kid';
 
 /**
- * Thrown when a value doesn't represent valid init data.
+ * Thrown when a value doesn't represent valid init data. The message doesn't include the value,
+ * as init data is a credential and messages usually end up in logs. The value is available in
+ * `data.value`, the reason is in `cause`.
  */
 export class InvalidInitDataError extends /* @__PURE__ */ errorClassWithData({
   cause: (_value: string, cause?: unknown) => cause,
   data: (value: string) => ({ value }),
-  message: (value: string) => `Invalid init data: ${value}`,
+  message: 'Invalid init data',
   name: 'InvalidInitDataError',
 }) {
 }

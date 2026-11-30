@@ -196,18 +196,28 @@ const checkedParams: [MethodName, string][] = [
   ['web_app_setup_secondary_button', 'icon_custom_emoji_id'],
 ];
 
+export interface CreatePostEventOptions {
+  /**
+   * What to do when the method or its parameter is unsupported:
+   * - `throw` - throw `MethodUnsupportedError` or `MethodParameterUnsupportedError`;
+   * - `warn` - log a warning and don't call the method;
+   * - a function to call instead of the method.
+   * @default 'throw'
+   */
+  onUnsupported?: 'throw' | 'warn' | OnUnsupportedFn;
+}
+
 /**
  * Creates a `postEvent` function checking if the method and its parameters are supported in
  * the specified Mini Apps version.
  * @param version - Mini Apps version.
- * @param onUnsupported - what to do when something is unsupported:
- * - `strict` (default) - throw `MethodUnsupportedError` or `MethodParameterUnsupportedError`;
- * - `non-strict` - log a warning and don't call the method;
- * - a function to call instead of the method.
+ * @param options - additional options.
+ * @example
+ * const postEvent = createPostEvent('6.5', { onUnsupported: 'warn' });
  */
 export function createPostEvent(
   version: Version,
-  onUnsupported: 'strict' | 'non-strict' | OnUnsupportedFn = 'strict',
+  { onUnsupported = 'throw' }: CreatePostEventOptions = {},
 ): PostEventFn {
   const handle: OnUnsupportedFn = typeof onUnsupported === 'function'
     ? onUnsupported
@@ -215,7 +225,7 @@ export function createPostEvent(
       const error = 'param' in data
         ? new MethodParameterUnsupportedError(data.method, data.param, data.version)
         : new MethodUnsupportedError(data.method, data.version);
-      if (onUnsupported === 'strict') {
+      if (onUnsupported === 'throw') {
         throw error;
       }
       getLogger().warn(error.message);

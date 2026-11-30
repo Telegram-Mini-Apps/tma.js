@@ -133,32 +133,34 @@ Only parameters making older clients misbehave are checked: `color` of
 `web_app_setup_secondary_button`. Other versioned parameters are ignored by older clients, so they
 are passed as is.
 
-As the second optional argument, the function accepts a callback called instead of the method if
-the method or its parameter is unsupported:
+To change what happens when the method or its parameter is unsupported, pass the `onUnsupported`
+option. It accepts a callback called instead of the method:
 
 ```ts
 import { createPostEvent } from '@tma.js/bridge';
 
-createPostEvent('6.0', data => {
-  if ('param' in data) {
-    console.warn(
-      'Oops, the parameter', data.param,
-      'in method', data.method,
-      'is not supported in version', data.version,
-    );
-  } else {
-    console.warn('Oops, method', data.method, 'is not supported');
-  }
+createPostEvent('6.0', {
+  onUnsupported(data) {
+    if ('param' in data) {
+      console.warn(
+        'Oops, the parameter', data.param,
+        'in method', data.method,
+        'is not supported in version', data.version,
+      );
+    } else {
+      console.warn('Oops, method', data.method, 'is not supported');
+    }
+  },
 });
 ```
 
-Though it is not recommended, to log warnings instead of throwing errors, pass the `'non-strict'`
-value. In this mode, unsupported methods are not called.
+Though it is not recommended, to log warnings instead of throwing errors, pass `'warn'`. In this
+mode, unsupported methods are not called. The default value is `'throw'`.
 
 ```ts
 import { createPostEvent } from '@tma.js/bridge';
 
-const postEvent = createPostEvent('6.5', 'non-strict');
+const postEvent = createPostEvent('6.5', { onUnsupported: 'warn' });
 
 // Works fine.
 postEvent('web_app_read_text_from_clipboard', { req_id: 'abc' });
@@ -168,7 +170,7 @@ postEvent('web_app_read_text_from_clipboard', { req_id: 'abc' });
 postEvent('web_app_request_phone');
 ```
 
-The default value of the second argument is `'strict'`.
+The default value of the `onUnsupported` option is `'throw'`.
 
 ## Calling a Method and Waiting for an Event
 

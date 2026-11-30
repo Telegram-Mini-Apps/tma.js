@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { effectScope, isReadonly } from 'vue';
 
 import { useComputed } from './useComputed.js';
@@ -27,5 +27,17 @@ describe('useComputed', () => {
     expect(source.listeners.size).toBe(1);
     scope.stop();
     expect(source.listeners.size).toBe(0);
+  });
+
+  it('should not subscribe during server rendering', () => {
+    vi.stubGlobal('window', undefined);
+    try {
+      const source = createSource(0);
+      const value = useComputed(source.computed);
+      expect(value.value).toBe(0);
+      expect(source.listeners.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

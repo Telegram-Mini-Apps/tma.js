@@ -90,6 +90,16 @@ describe('validate', () => {
     const signed = await sign({ auth_date: new Date(), user: '1' as never }, BOT_TOKEN);
     await expect(validate(signed, BOT_TOKEN)).rejects.toThrow(InvalidInitDataError);
   });
+
+  it('should check the signature before the expiration', async () => {
+    // INIT_DATA has expired long ago, but forged init data must be reported as forged.
+    await expect(validate(INIT_DATA, `${BOT_TOKEN}A`)).rejects.toThrow(SignatureInvalidError);
+  });
+
+  it.each([NaN, -1, Infinity])('should throw TypeError if "expiresIn" is %s', async expiresIn => {
+    await expect(validate(INIT_DATA, BOT_TOKEN, { expiresIn })).rejects.toThrow(TypeError);
+    await expect(isValid(INIT_DATA, BOT_TOKEN, { expiresIn })).rejects.toThrow(TypeError);
+  });
 });
 
 describe('safeValidate', () => {
@@ -166,6 +176,14 @@ describe('validate3rd', () => {
 
   it('should throw ExpiredError if init data has expired', async () => {
     await expect(validate3rd(INIT_DATA, BOT_ID)).rejects.toThrow(ExpiredError);
+  });
+
+  it('should check the signature before the expiration', async () => {
+    await expect(validate3rd(INIT_DATA, BOT_ID + 1)).rejects.toThrow(SignatureInvalidError);
+  });
+
+  it.each([NaN, -1, Infinity])('should throw TypeError if "expiresIn" is %s', async expiresIn => {
+    await expect(validate3rd(INIT_DATA, BOT_ID, { expiresIn })).rejects.toThrow(TypeError);
   });
 
   it.each([

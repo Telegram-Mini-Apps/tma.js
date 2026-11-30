@@ -9,7 +9,7 @@ import {
 } from '@tma.js/bridge';
 
 import { ConcurrentCallError, InvalidArgumentsError } from '../../errors.js';
-import { isTelegramHostname } from '../../functions/links/links.js';
+import { isTelegramHostname, safeParseHttpUrl } from '../../functions/links/links.js';
 import { isMethodSupported, requireMethod } from '../../globals.js';
 import { type Computed, createStore, computedFromStore } from '../../store.js';
 import type { AsyncOptions } from '../../types.js';
@@ -96,17 +96,15 @@ export function createInvoice(): Invoice {
 
   const safeOpenUrl: Invoice['safeOpenUrl'] = async (url, options) => {
     requireMethod(METHOD);
-    let parsed: URL;
-    try {
-      parsed = new URL(url, window.location.href);
-    } catch (e) {
-      return err(new InvalidArgumentsError(`Invalid URL: ${url}`, e));
+    const parsed = safeParseHttpUrl(url);
+    if (!parsed.ok) {
+      return parsed;
     }
-    if (!isTelegramHostname(parsed.hostname)) {
-      return err(new InvalidArgumentsError(`Link has unexpected hostname: ${parsed.hostname}`));
+    if (!isTelegramHostname(parsed.data.hostname)) {
+      return err(new InvalidArgumentsError(`Link has unexpected hostname: ${parsed.data.hostname}`));
     }
     // Valid pathnames: "/invoice/{slug}" and "/${slug}".
-    const match = parsed.pathname.match(/^\/(\$|invoice\/)([\w\-=]+)$/);
+    const match = parsed.data.pathname.match(/^\/(\$|invoice\/)([\w\-=]+)$/);
     if (!match) {
       return err(new InvalidArgumentsError(
         'Expected a link with a pathname in the format "/invoice/{slug}" or "/${slug}"',

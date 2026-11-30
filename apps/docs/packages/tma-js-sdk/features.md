@@ -177,7 +177,9 @@ await promise;
 viewport.isMounted(); // true
 ```
 
-Calling `unmount` while the component is mounting cancels the pending mount.
+Calling `unmount` while the component is mounting cancels the pending mount: its requests are
+aborted, `isMounting` becomes `false`, and the promise returned by `mount` is rejected with
+`AbortError`, the same way as when the `signal` option is aborted.
 
 ### Components and Mounting
 

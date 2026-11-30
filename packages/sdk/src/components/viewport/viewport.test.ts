@@ -82,7 +82,7 @@ describe('mount', () => {
     vi.useRealTimers();
   });
 
-  it('should not mount if unmounted while mounting', async () => {
+  it('should cancel the pending mount on unmount, rejecting it with AbortError', async () => {
     setup({ launchParams: { tgWebAppPlatform: 'ios' } });
     const viewport = createViewport();
     const promise = viewport.mount({ timeout: 1000 });
@@ -90,8 +90,29 @@ describe('mount', () => {
     emitEvent('viewport_changed', { height: 1, is_expanded: true, is_state_stable: true, width: 1 });
     emitEvent('safe_area_changed', noInsets);
     emitEvent('content_safe_area_changed', noInsets);
-    await promise;
+    await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
     expect(viewport.isMounted()).toBe(false);
+    expect(viewport.isMounting()).toBe(false);
+  });
+
+  it('should stop mounting on unmount even if the client never responds', async () => {
+    setup({ launchParams: { tgWebAppPlatform: 'ios' } });
+    const viewport = createViewport();
+    const promise = viewport.mount();
+    expect(viewport.isMounting()).toBe(true);
+    viewport.unmount();
+    await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+    expect(viewport.isMounting()).toBe(false);
+  });
+
+  it('should reject with the user signal reason', async () => {
+    setup({ launchParams: { tgWebAppPlatform: 'ios' } });
+    const controller = new AbortController();
+    const viewport = createViewport();
+    const promise = viewport.mount({ signal: controller.signal });
+    const reason = new Error('stop');
+    controller.abort(reason);
+    await expect(promise).rejects.toBe(reason);
     expect(viewport.isMounting()).toBe(false);
   });
 

@@ -90,7 +90,10 @@ mock.
 A function called whenever the mini app calls a Mini Apps method. It receives the call as an object
 with the method `name` and its `params` (typed depending on the name, `undefined` for methods
 without parameters), and a `next` function passing the call to the original transport, if there
-is one.
+is one. Checking `name` narrows the `params` type.
+
+Calls of methods unknown to the package (missing in the `Methods` type), for example, performed by
+the official SDK, are passed to the original transport without calling `onMethod`.
 
 To respond to the call as the Telegram client would do, use the
 [emitEvent](events.md#emitting-events) function.

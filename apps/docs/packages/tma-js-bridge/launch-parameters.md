@@ -31,7 +31,7 @@ The result has the `LaunchParams` type:
 | `tgWebAppVersion`       | `Version`           | Mini Apps version supported by the client. Always present.    |
 | `tgWebAppThemeParams`   | `ThemeParams`       | Theme parameters. An empty object if not passed.              |
 | `tgWebAppData`          | `string`            | Init data in the raw format.                                  |
-| `tgWebAppDefaultColors` | `ThemeParams`       | Default theme colors.                                         |
+| `tgWebAppDefaultColors` | `DefaultColors`     | Default background and header colors of the mini app.         |
 | `tgWebAppStartParam`    | `string`            | Start parameter passed in the mini app link.                  |
 | `tgWebAppBotInline`     | `boolean`           | True if the app was launched in inline mode.                  |
 | `tgWebAppFullscreen`    | `boolean`           | True if the app was launched in fullscreen mode.              |
@@ -149,17 +149,19 @@ its link. It is limited to 512 characters from the `A-Za-z0-9_-` set, so the pac
 functions encoding any value to a valid start parameter using base64url.
 
 To create a start parameter, use `createStartParam`. Strings are encoded as is, other values are
-converted to JSON first. If the encoded value exceeds 512 characters, the function throws
-`StartParamTooLongError`. `safeCreateStartParam` returns the error instead.
+converted to JSON first, so `'1'` and `1` produce the same start parameter. If the encoded value
+exceeds 512 characters, the function throws `StartParamTooLongError`. `safeCreateStartParam`
+returns the error instead, so it can also be used to check if a value fits. Values that can't be
+converted to JSON, like `undefined` or functions, make both functions throw `TypeError`.
 
 ```ts
-import { createStartParam, isSafeToCreateStartParam } from '@tma.js/bridge';
+import { createStartParam, safeCreateStartParam } from '@tma.js/bridge';
 
 createStartParam({ page: 'product', id: 42 });
 // 'eyJwYWdlIjoicHJvZHVjdCIsImlkIjo0Mn0'
 
-// Checks if the string is short enough to become a start parameter.
-isSafeToCreateStartParam('very long string...'); // true
+// Checks if the value is short enough to become a start parameter.
+safeCreateStartParam('very long string...').ok; // true
 ```
 
 To decode the start parameter, use `decodeStartParam`. As the second argument, pass `'json'` to
@@ -176,6 +178,19 @@ if (tgWebAppStartParam) {
 }
 ```
 
-`decodeStartParam` throws if the value is not a valid base64url string, or if the parser throws.
+The start parameter comes from the mini app link, so anyone can change it. If the value is not
+a valid base64url string, or the parser throws, `decodeStartParam` throws `InvalidStartParamError`
+with the original error in `cause`. `safeDecodeStartParam` returns the error instead:
 
-The underlying `encodeBase64Url` and `decodeBase64Url` functions are exported too.
+```ts
+import { safeDecodeStartParam } from '@tma.js/bridge';
+
+const result = safeDecodeStartParam(tgWebAppStartParam, 'json');
+if (!result.ok) {
+  // result.error is InvalidStartParamError.
+  showHomePage();
+}
+```
+
+The underlying `encodeBase64Url`, `decodeBase64Url` and `safeDecodeBase64Url` functions are
+exported too. The decoding functions produce `InvalidBase64UrlError`.

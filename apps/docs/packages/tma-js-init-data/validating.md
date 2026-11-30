@@ -42,6 +42,9 @@ The function throws one of these errors if init data is invalid:
 - `SignatureInvalidError`: init data wasn't signed with the specified bot token;
 - `InvalidInitDataError`: init data is signed, but has an unexpected structure.
 
+The signature is checked before the expiration, so forged init data always produces
+`SignatureInvalidError`, even if its `auth_date` is outdated.
+
 To get the error instead of throwing it, use `safeValidate`. The returned error has
 the `ValidateError` type, which is a union of all the errors above:
 
@@ -70,7 +73,9 @@ By default, the function checks the init data expiration. Init data is considere
 the expiration, as init data could be stolen but still remain valid.
 
 To change the expiration time, pass the `expiresIn` option in seconds. To disable the check, pass
-`0`:
+`0`. Any other value must be a positive finite number, otherwise the function throws `TypeError`.
+This way, a mistake like `Number(process.env.TTL)` with a missing variable can't silently disable
+the check:
 
 ```ts
 // Init data is valid for 1 hour.
