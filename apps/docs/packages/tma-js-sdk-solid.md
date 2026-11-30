@@ -27,7 +27,8 @@ See [Migrating from 3.x](./tma-js-sdk-solid/migrate-from-v3.md).
 
 ## Installation
 
-The package requires [@tma.js/sdk](./tma-js-sdk.md) and `solid-js` 1.x as peer dependencies.
+The package requires [@tma.js/sdk](./tma-js-sdk.md) and `solid-js` 1.x or 2.x as peer
+dependencies.
 
 ::: code-group
 
@@ -56,10 +57,13 @@ application always has a single copy of it: its components are singletons with t
 Initialize the SDK and mount the components you use before rendering the application. Then read
 the components state using [useComputed](#usecomputed).
 
+The example below uses Solid 2. The `index.tsx` file is the same for Solid 1, except `render` is
+imported from `solid-js/web`. Solid 1 version of the component is shown in the last tab.
+
 :::code-group
 
 ```tsx [index.tsx]
-import { render } from 'solid-js/web';
+import { render } from '@solidjs/web';
 import { init, backButton } from '@tma.js/sdk-solid';
 
 import { BackButton } from './BackButton.js';
@@ -74,6 +78,31 @@ render(() => <BackButton/>, document.getElementById('root')!);
 ```
 
 ```tsx [BackButton.tsx]
+import { createEffect, onSettled } from 'solid-js';
+import { backButton, useComputed } from '@tma.js/sdk-solid';
+
+/**
+ * Component controlling the Back Button visibility.
+ */
+export function BackButton() {
+  const isVisible = useComputed(backButton.isVisible);
+
+  createEffect(isVisible, visible => {
+    console.log('The button is', visible ? 'visible' : 'hidden');
+  });
+
+  onSettled(() => {
+    backButton.show();
+    return () => {
+      backButton.hide();
+    };
+  });
+
+  return null;
+}
+```
+
+```tsx [BackButton.tsx (Solid 1)]
 import { createEffect, onCleanup, onMount } from 'solid-js';
 import { backButton, useComputed } from '@tma.js/sdk-solid';
 
@@ -129,6 +158,10 @@ Solid's `createSignal` or `createStore`.
 
 Values are stored as is, so a computed value holding a function returns this function from the
 accessor.
+
+In Solid 2, the accessor follows Solid's update rules: a new value becomes visible after Solid
+applies pending updates, i.e. in a microtask or after calling `flush()`. The computed value itself,
+e.g. `backButton.isVisible()`, always returns the actual state.
 
 ### Lifetime
 
