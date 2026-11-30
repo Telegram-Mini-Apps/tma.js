@@ -1,5 +1,12 @@
 # @tma.js/sdk
 
+## 4.0.0-rc.3
+
+### Patch Changes
+
+- @tma.js/bridge@4.0.0-rc.3
+  - @tma.js/init-data@4.0.0-rc.3
+
 ## 4.0.0-rc.2
 
 ### Major Changes

@@ -1,5 +1,9 @@
 # @tma.js/init-data
 
+## 4.0.0-rc.3
+
+No changes in this release.
+
 ## 4.0.0-rc.2
 
 ### Patch Changes
