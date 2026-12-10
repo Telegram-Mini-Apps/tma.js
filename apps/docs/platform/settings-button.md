@@ -1,6 +1,6 @@
 # Settings Button
 
-![Popup](/components/settings-button.png)
+![Popup](/components/settingstton.png)
 
 The Settings Button is a component displayed in the top right menu of the Mini App interface. Like
 many other Telegram Mini Apps components, this button does not have a built-in action, and it's up
