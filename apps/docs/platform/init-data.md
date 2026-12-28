@@ -109,7 +109,7 @@ them, developer should follow the steps:
 
 1. Iterate over all key-value pairs and create an array of string values in
    format `{key}={value}`. Key `hash` should be excluded, but memoized. It
-   represents the init data sign and will be used in the final step of the validation process.
+   represents the init data sign and will be used in the final step of the validation process. Note that only `hash` is excluded: if the init data contains a `signature` field (Bot API 8.0+), it must remain part of the data-check-string for this HMAC validation. The `signature` field is excluded only in the third-party Ed25519 validation described below.
 2. Sort the computed array in the alphabetical order.
 3. Create HMAC-SHA256 using key `WebAppData` and apply it to the Telegram Bot
    token, that is bound to your Mini App.
